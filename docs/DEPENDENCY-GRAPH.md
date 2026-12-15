@@ -2,46 +2,42 @@
 
 > Tracks module layering and circular-dependency verification across `src/`.
 
-## 1. Intended Layer Graph
+## 1. Layer Graph
 
 ```mermaid
 flowchart TD
-  App["src/app/*"] --> Features["src/features/*"]
+  App["src/app/* (Pages & API Routes)"] --> Features["src/features/*"]
   App --> Layout["src/components/layout/*"]
   App --> Shared["src/components/shared/*"]
-  App --> UI["src/components/ui/*"]
-  App --> Services["src/services/*"]
-  Features --> UI
-  Features --> Shared
+  App --> ServicesServer["src/services/*-server.service.ts / tenant.service.ts"]
+  Features --> UI["src/components/ui/*"]
   Features --> Hooks["src/hooks/*"]
-  Features --> Services
   Features --> Schemas["src/schemas/*"]
-  Layout --> UI
-  Layout --> Shared
-  Layout --> Config["src/config/*"]
-  Shared --> UI
-  Shared --> Config
-  UI --> Utils["src/lib/utils/*"]
-  Hooks --> Services
+  Hooks --> AuthClient["src/services/auth-client.service.ts"]
   Hooks --> Schemas
-  Hooks --> Types["src/types/*"]
-  Services --> Supabase["src/lib/supabase/*"]
-  Services --> Security["src/lib/security/*"]
-  Services --> Schemas
-  Services --> Types
-  Supabase --> Config
+  Layout --> Shared
+  Layout --> UI
+  Layout --> Config["src/config/*"]
+  ServicesServer --> Supabase["src/lib/supabase/*"]
+  ServicesServer --> Security["src/lib/security/*"]
+  ServicesServer --> Schemas
+  ServicesServer --> Types["src/types/*"]
+  AuthClient --> SupabaseClient["src/lib/supabase/client.ts"]
+  AuthClient --> SecurityRedirect["src/lib/security/redirect.ts"]
+  UI --> Utils["src/lib/utils/cn.ts"]
   Security --> Schemas
   Security --> Types
   Config --> Schemas
+  Config --> Types
 ```
 
 ## 2. Boundary Rules
 
+- `src/services/auth-client.service.ts` and `src/hooks/*` must never import `next/headers`, `src/lib/supabase/server.ts`, or `src/lib/supabase/admin.ts`.
 - `src/lib/*`, `src/schemas/*`, `src/types/*`, and `src/config/*` must never import from `src/app/*`, `src/components/*`, `src/features/*`, or `src/services/*`.
-- `src/components/ui/*` must remain purely presentational and tenant-agnostic.
 - Circular dependencies between any two files are forbidden.
 
 ## 3. Verification Status
 
-- Tooling: Verified via `npm run deps:check` (`dpdm --no-warning --no-tree --exit-code circular:1 src/app/page.tsx src/app/layout.tsx src/proxy.ts`).
-- Result: 14/14 modules analyzed, 0 circular dependencies detected.
+- Tooling: Verified via `npm run deps:check` (`dpdm --no-warning --no-tree --exit-code circular:1`).
+- Coverage: Scans `src/app/page.tsx`, `src/app/layout.tsx`, `src/app/login/page.tsx`, `src/app/register/page.tsx`, `src/app/create-community/page.tsx`, `src/app/c/[communitySlug]/layout.tsx`, and `src/proxy.ts`.

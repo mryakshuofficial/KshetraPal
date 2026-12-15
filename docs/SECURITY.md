@@ -1,56 +1,24 @@
 # KshetraPal OS — Security Architecture & Controls
 
-Security is built into the KshetraPal OS foundation as a non-negotiable baseline across authentication, multi-tenant isolation, database access, API boundaries, and operations.
+Security is enforced across database, server, and edge layers—never via frontend checks alone.
 
 ## 1. Multi-Tenant Isolation & Cross-Tenant Prevention
 
-- **Zero Trust in Client Inputs**: Client-provided `tenant_id`, `organization_id`, or `role` values are never trusted for authorization.
-- **Server-Verified Tenant Context**: Every tenant operation resolves `TenantContext` (`userId`, `tenantId`, `role`) on the server via `supabase.auth.getUser()` and database membership checks.
-- **Defense in Depth**: Both application services (`.eq('tenant_id', ctx.tenantId)`) and PostgreSQL RLS policies enforce tenant boundaries.
+- Client-provided `community_id`, `tenant_id`, or `role` values are never trusted for authorization.
+- `getServerSessionSnapshot()` and `resolveAuthorizedCommunityPortal()` derive identity via `supabase.auth.getUser()` and verify active `community_memberships` on the server.
+- Every tenant-owned table enforces PostgreSQL Row Level Security (`ENABLE ROW LEVEL SECURITY`) with `is_super_admin()`, `is_active_community_member(community_id)`, and `is_community_admin(community_id)` helper functions (`SET search_path = public, pg_temp`).
 
-## 2. Supabase Row Level Security (RLS)
+## 2. Privilege Escalation & Onboarding Protections
 
-- Every table in `public` enables RLS at creation time.
-- Default-deny posture with granular `SELECT`, `INSERT`, `UPDATE`, and `DELETE` policies.
-- `INSERT` / `UPDATE` policies require explicit `WITH CHECK` predicates verifying active tenant membership and role.
-- `SUPABASE_SERVICE_ROLE_KEY` is restricted exclusively to server-only system workflows and is never exposed via `NEXT_PUBLIC_*` or client bundles.
+- **No Public Admin Signup**: `/create-community` submits `pending` rows into `community_creation_requests`; `/register` requires a valid admin-generated registration code or invitation token.
+- **Database Guard Trigger**: `trg_profiles_guard_privileges` blocks non-`service_role` modifications to `profiles.is_super_admin` and `profiles.status`.
+- **SQL Role Constraints**: `community_memberships` and `community_invitations` enforce `CHECK (role_key <> 'super_admin')`; `community_registration_links` restricts default roles to `resident`, `tenant`, or `family_member`.
+- **Invitation Controls**: Tokens are stored as SHA-256 hashes (`token_hash`), checked for `status = 'pending'` and `expires_at > now()`, and activated only when the authenticated, email-verified user matches the invitation email.
 
-## 3. Server-Side Authorization & Authentication
+## 3. Authentication, CSRF, Rate Limiting & OWASP Controls
 
-- Always verify identity via `supabase.auth.getUser()` on the server.
-- Enforce role/permission guards in every Route Handler, Server Action, and Service method.
-- **No Public Admin Signup**: Privileged roles cannot be self-registered; they require controlled invitation or server-side provisioning.
-- Validate post-auth redirects to safe relative paths only (prevent open redirects).
-
-## 4. Input Validation & OWASP Controls
-
-- **Zod Validation**: All untrusted inputs (forms, JSON payloads, query params, route params, headers, webhooks) are parsed with strict Zod schemas before use.
-- **XSS Prevention**: Rely on React's default escaping; forbid raw HTML injection (`dangerouslySetInnerHTML`) unless strictly sanitized with an audited policy.
-- **CSRF & Origin Protection**: Use `SameSite=Lax` + `HttpOnly` + `Secure` cookies and verify `Origin`/`Host` headers on state-changing requests.
-- **SQL Injection**: Use parameterized queries exclusively; never interpolate user input into raw SQL.
-- **SSRF Protection**: Any future outbound webhook or URL fetcher must allowlist schemes (`https:`) and block private/loopback/metadata IP ranges.
-- **Security Headers**: Configure `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (or `frame-ancestors 'none'`), and `Permissions-Policy` in `next.config.ts`.
-
-## 5. Secret Management
-
-- Store all secrets in environment variables excluded from Git (`.env`, `.env.local`, `.env.*.local`).
-- Provide placeholders only in `.env.example`.
-- Never commit private keys, certificates, or real/test API tokens.
-
-## 6. Audit Logging
-
-- Maintain an append-only `audit_logs` design in future schema phases capturing `actor_id`, `tenant_id`, `action`, `resource_type`, `resource_id`, `metadata`, `ip_hash`, and `created_at` for:
-  - Authentication and session events
-  - Role grants/revocations and membership changes
-  - Tenant branding/domain/security setting updates
-  - Privileged data exports or deletions
-
-## 7. Safe File Uploads
-
-- Validate MIME types using magic-byte inspection (not filename extension alone) and enforce strict byte-size caps.
-- Sanitize filenames and generate UUID object keys under `<tenant_id>/<feature>/<uuid>-<safe_name>`.
-- Store community files in private buckets and issue short-lived signed URLs after server authorization.
-
-## 8. Rate Limiting
-
-- Protect authentication, invitation, password reset, upload, and mutation endpoints with rate limiting at Cloudflare/edge and application boundaries.
+- **PKCE OAuth & Recovery**: `/api/auth/callback` exchanges authorization codes server-side, verifies confirmed email status, sanitizes `next` redirects via `sanitizeRedirectPath()`, and never grants privileged roles from Google login alone.
+- **CSRF Defense**: State-changing Route Handlers (`/api/auth/logout`, `/api/onboarding/*`, `/api/contact`) validate same-origin headers via `verifySameOrigin()`.
+- **Rate Limiting**: Auth, onboarding, invitation activation, and contact Route Handlers apply `checkRateLimit()` (designed for Cloudflare KV / Durable Objects backing in production).
+- **Security Headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy` are configured in `next.config.ts`.
+- **Secrets & Logging Hygiene**: `SUPABASE_SERVICE_ROLE_KEY` is strictly server-only; `recordSecurityAuditLog()` never logs credentials or raw secrets.

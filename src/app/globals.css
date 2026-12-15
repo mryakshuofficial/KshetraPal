@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --kp-bg: #f8fafc;
+  --kp-bg: #f7f5ef;
   --kp-surface: #ffffff;
-  --kp-surface-subtle: #f1f5f9;
-  --kp-fg: #0f172a;
-  --kp-fg-muted: #475569;
-  --kp-border: #e2e8f0;
-  --kp-brand: #3730a3;
-  --kp-brand-hover: #312e81;
+  --kp-surface-subtle: #efece3;
+  --kp-fg: #202522;
+  --kp-fg-muted: #777c76;
+  --kp-border: #e1ddd2;
+  --kp-brand: #173f35;
+  --kp-brand-hover: #102e26;
   --kp-brand-fg: #ffffff;
-  --kp-brand-soft: #eef2ff;
-  --kp-ring: #4f46e5;
-  --kp-success: #047857;
-  --kp-warning: #b45309;
+  --kp-brand-soft: #e6efec;
+  --kp-accent: #d96b3b;
+  --kp-accent-hover: #bf5a2e;
+  --kp-accent-fg: #ffffff;
+  --kp-accent-soft: #faece5;
+  --kp-ring: #173f35;
+  --kp-success: #166534;
+  --kp-warning: #a16207;
   --kp-danger: #b91c1c;
 }
 
@@ -28,12 +32,17 @@
   --color-brand-hover: var(--kp-brand-hover);
   --color-brand-foreground: var(--kp-brand-fg);
   --color-brand-soft: var(--kp-brand-soft);
+  --color-accent: var(--kp-accent);
+  --color-accent-hover: var(--kp-accent-hover);
+  --color-accent-foreground: var(--kp-accent-fg);
+  --color-accent-soft: var(--kp-accent-soft);
   --color-ring: var(--kp-ring);
   --color-success: var(--kp-success);
   --color-warning: var(--kp-warning);
   --color-danger: var(--kp-danger);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
@@ -46,6 +55,13 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
 }
 
 :focus-visible {

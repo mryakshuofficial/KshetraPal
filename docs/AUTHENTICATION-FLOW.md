@@ -2,27 +2,34 @@
 
 ## 1. Authentication Architecture
 
-KshetraPal OS uses **Supabase Auth** integrated with **Next.js App Router** via `@supabase/ssr` cookie-based sessions.
+KshetraPal OS uses **Supabase Auth** (Email/Password + Google OAuth) integrated with **Next.js App Router** via `@supabase/ssr` cookie-based sessions.
 
 ## 2. Session Lifecycle
 
 1. **Request Interception (`src/proxy.ts` -> `src/lib/supabase/middleware.ts`)**:
-   - Reads incoming auth cookies from the Next.js request.
-   - Refreshes expiring access tokens via `supabase.auth.getUser()` when Supabase credentials are configured.
-   - Propagates refreshed `Set-Cookie` headers to both the downstream Server Component request and the HTTP response.
-2. **Server Verification (`src/lib/supabase/server.ts`)**:
-   - Server Components, Route Handlers, and Server Actions call `await supabase.auth.getUser()` (which validates the JWT with Supabase Auth), never trusting `getSession()` alone for authorization.
-3. **Client Interactions (`src/lib/supabase/client.ts`)**:
-   - Uses `createBrowserClient` strictly for interactive sign-in, sign-out, MFA prompts, or RLS-protected client subscriptions.
+   - Refreshes auth tokens via `supabase.auth.getUser()` when Supabase credentials are configured.
+   - Redirects unauthenticated requests on protected prefixes (`/super-admin`, `/c/`, `/select-community`, `/pending-access`, `/no-access`, `/reset-password`) to `/login?next=...`.
+2. **Email / Password Sign-In (`/login`)**:
+   - Validates credentials with `loginSchema` (Zod) + `signInWithEmailPassword()`, then queries `/api/auth/session-route` so the server determines the authoritative redirect destination.
+3. **Google OAuth Flow (`/login` & `/register?token=...`)**:
+   - Initiated via `supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: "/api/auth/callback" } })`.
+   - `/api/auth/callback` exchanges the PKCE `code` via `exchangeCodeForSession()`, verifies `email_confirmed_at` / verified email, optionally validates & activates an email-matched invitation (`?invite=...`), and computes post-login routing server-side.
+   - If Supabase or Google OAuth provider configuration is absent, the UI surfaces a clear setup-required message and never fakes sign-in success.
+4. **Password Reset (`/forgot-password` -> `/api/auth/callback?next=/reset-password` -> `/reset-password`)**:
+   - Requests recovery email via `resetPasswordForEmail()`, exchanges callback code securely, and updates password via `supabase.auth.updateUser({ password })` using `resetPasswordSchema`.
+5. **Secure Logout (`/api/auth/logout`)**:
+   - Validates same-origin CSRF header and calls `supabase.auth.signOut()`, redirecting (`303`) to `/login`.
 
-## 3. Privileged Role Protection
+## 3. Post-Login Routing Matrix (Server-Authoritative)
 
-- **No Public Admin Signup**: Public registration flows may only create standard user identities or redeem an explicit verified invitation.
-- **No Self-Assigned Privileges**: Roles (`platform_admin`, `tenant_admin`, `moderator`, `member`) are persisted in server-controlled membership tables and enforced via RLS + server guards.
-- **Safe Redirects**: Post-login `next` / `redirectTo` parameters must be validated against an allowlisted relative path pattern (starting with `/` and never `//` or external URLs) to prevent open redirects.
+- `is_super_admin === true` -> `/super-admin/dashboard`
+- Exactly 1 `active` community membership -> `/c/[communitySlug]/dashboard`
+- Multiple `active` community memberships -> `/select-community`
+- Only `pending` memberships -> `/pending-access`
+- No active/pending memberships -> `/no-access`
 
-## 4. Auth Error Handling & Rate Limiting
+## 4. Controlled Registration & Invitations
 
-- Return generic authentication failure messages (avoid user enumeration).
-- Apply strict rate limiting on login, OTP/magic-link requests, password resets, and invitation acceptances.
-- Emit audit log events on sign-in, sign-out, MFA changes, and role updates.
+- Unrestricted public resident signup is disabled (`/register` enforces registration link codes or invitation tokens).
+- Public community applications (`/create-community`) insert strictly into `community_creation_requests` with `status = 'pending'`.
+- Invitation activation verifies token hash, non-expired `expires_at`, `status = 'pending'`, and exact email match—reusing existing user auth identities across multiple communities.

@@ -1,0 +1,361 @@
+import { isSupabaseConfigured } from "@/config/env";
+import { sha256Hex } from "@/lib/security/rate-limit";
+import { evaluateInvitationAccess } from "@/lib/security/tenant-guard";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type {
+  ActivateInvitationInput,
+  CreateCommunityInput,
+  ResidentAccessRequestInput,
+} from "@/schemas/auth";
+import { recordSecurityAuditLog } from "@/services/tenant.service";
+import type { InvitationValidationData } from "@/types/auth";
+import type { ServiceResult } from "@/types/result";
+
+/**
+ * Submits a public community creation application as strictly pending.
+ * Never grants Super Admin or Community Admin automatically.
+ */
+export async function submitCommunityCreationApplication(
+  input: CreateCommunityInput
+): Promise<ServiceResult<{ applicationId: string }>> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message:
+          "Supabase is not configured yet. Configure environment variables before submitting live applications.",
+      },
+    };
+  }
+
+  try {
+    const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? createSupabaseAdminClient()
+      : await createSupabaseServerClient();
+
+    const { data, error } = await supabase
+      .from("community_creation_requests")
+      .insert({
+        community_name: input.communityName,
+        applicant_name: input.applicantName,
+        email: input.email,
+        mobile: input.mobile,
+        community_type: input.communityType,
+        approximate_properties: input.approximateProperties,
+        location: input.location,
+        message: input.message || null,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+
+    if (error || !data) {
+      return {
+        ok: false,
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "Unable to submit community application right now.",
+        },
+      };
+    }
+
+    await recordSecurityAuditLog({
+      action: "community.application.submitted",
+      targetType: "community_creation_request",
+      targetId: data.id,
+      metadata: {
+        communityType: input.communityType,
+      },
+    });
+
+    return { ok: true, data: { applicationId: data.id } };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Unable to submit community application right now.",
+      },
+    };
+  }
+}
+
+/**
+ * Submits a controlled resident access request against an admin-issued registration link.
+ * Request remains pending until community admin approval.
+ */
+export async function submitResidentAccessRequest(
+  input: ResidentAccessRequestInput
+): Promise<ServiceResult<{ requestId: string }>> {
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Server onboarding configuration is incomplete.",
+      },
+    };
+  }
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const codeHash = await sha256Hex(input.registrationCode);
+
+    const { data: link } = await admin
+      .from("community_registration_links")
+      .select("id, community_id, is_active, expires_at")
+      .eq("code_hash", codeHash)
+      .maybeSingle();
+
+    const expired = link?.expires_at ? Date.parse(link.expires_at) <= Date.now() : false;
+    if (!link || !link.is_active || expired) {
+      return {
+        ok: false,
+        error: {
+          code: "FORBIDDEN",
+          message: "This community registration link is invalid or expired.",
+        },
+      };
+    }
+
+    const { data: created, error } = await admin
+      .from("community_access_requests")
+      .insert({
+        community_id: link.community_id,
+        registration_link_id: link.id,
+        full_name: input.fullName,
+        email: input.email,
+        mobile: input.mobile,
+        unit_label: input.unitLabel,
+        household_details: input.householdDetails || null,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+
+    if (error || !created) {
+      return {
+        ok: false,
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "Unable to submit access request.",
+        },
+      };
+    }
+
+    await recordSecurityAuditLog({
+      communityId: link.community_id,
+      action: "community.access_request.submitted",
+      targetType: "community_access_request",
+      targetId: created.id,
+    });
+
+    return { ok: true, data: { requestId: created.id } };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Unable to submit access request.",
+      },
+    };
+  }
+}
+
+interface InvitationRow {
+  id: string;
+  community_id: string;
+  email: string;
+  role_key: string;
+  status: "pending" | "accepted" | "expired" | "revoked";
+  expires_at: string;
+  communities: { name: string; slug: string } | Array<{ name: string; slug: string }> | null;
+}
+
+export async function lookupInvitationByToken(
+  rawToken: string
+): Promise<ServiceResult<InvitationValidationData>> {
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Invitation verification requires Supabase server configuration.",
+      },
+    };
+  }
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const tokenHash = await sha256Hex(rawToken);
+    const { data } = await admin
+      .from("community_invitations")
+      .select("id, community_id, email, role_key, status, expires_at, communities(name, slug)")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+
+    const row = data as InvitationRow | null;
+    if (!row) {
+      return {
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Invitation link was not found." },
+      };
+    }
+
+    if (row.status !== "pending") {
+      return {
+        ok: false,
+        error: { code: "CONFLICT", message: `This invitation is ${row.status}.` },
+      };
+    }
+
+    if (Date.parse(row.expires_at) <= Date.now()) {
+      return {
+        ok: false,
+        error: { code: "CONFLICT", message: "This invitation has expired." },
+      };
+    }
+
+    const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
+    if (!community) {
+      return {
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Associated community is unavailable." },
+      };
+    }
+
+    return {
+      ok: true,
+      data: {
+        invitationId: row.id,
+        communityId: row.community_id,
+        communityName: community.name,
+        communitySlug: community.slug,
+        email: row.email,
+        roleKey: row.role_key,
+        expiresAt: row.expires_at,
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      error: { code: "INTERNAL_ERROR", message: "Unable to validate invitation." },
+    };
+  }
+}
+
+/**
+ * Activates a community invitation for an already-authenticated, email-verified user
+ * without creating duplicate auth identities.
+ */
+export async function activateInvitationForAuthenticatedUser(params: {
+  input: ActivateInvitationInput;
+  userId: string;
+  authenticatedEmail: string;
+  emailVerified: boolean;
+}): Promise<ServiceResult<{ communitySlug: string }>> {
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      ok: false,
+      error: { code: "INTERNAL_ERROR", message: "Server configuration is incomplete." },
+    };
+  }
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const tokenHash = await sha256Hex(params.input.token);
+
+    const { data } = await admin
+      .from("community_invitations")
+      .select(
+        "id, community_id, email, role_key, status, expires_at, invited_by, communities(name, slug)"
+      )
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+
+    const row = data as (InvitationRow & { invited_by: string | null }) | null;
+    if (!row) {
+      return {
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Invitation could not be found." },
+      };
+    }
+
+    const validation = evaluateInvitationAccess({
+      authenticatedEmail: params.authenticatedEmail,
+      emailVerified: params.emailVerified,
+      invitationEmail: row.email,
+      status: row.status,
+      expiresAtIso: row.expires_at,
+    });
+
+    if (!validation.ok) {
+      return validation;
+    }
+
+    const community = Array.isArray(row.communities) ? row.communities[0] : row.communities;
+    if (!community) {
+      return {
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Community is no longer active." },
+      };
+    }
+
+    if (params.input.password) {
+      await admin.auth.admin.updateUserById(params.userId, {
+        password: params.input.password,
+      });
+    }
+
+    await admin
+      .from("profiles")
+      .update({ full_name: params.input.fullName })
+      .eq("id", params.userId);
+
+    const { error: membershipError } = await admin.from("community_memberships").upsert(
+      {
+        community_id: row.community_id,
+        user_id: params.userId,
+        role_key: row.role_key,
+        status: "active",
+        invited_by: row.invited_by,
+        activated_at: new Date().toISOString(),
+      },
+      { onConflict: "community_id,user_id" }
+    );
+
+    if (membershipError) {
+      return {
+        ok: false,
+        error: { code: "INTERNAL_ERROR", message: "Could not activate membership." },
+      };
+    }
+
+    await admin
+      .from("community_invitations")
+      .update({
+        status: "accepted",
+        accepted_by: params.userId,
+        accepted_at: new Date().toISOString(),
+      })
+      .eq("id", row.id);
+
+    await recordSecurityAuditLog({
+      communityId: row.community_id,
+      actorId: params.userId,
+      action: "community.invitation.accepted",
+      targetType: "community_invitation",
+      targetId: row.id,
+      metadata: { roleKey: row.role_key },
+    });
+
+    return { ok: true, data: { communitySlug: community.slug } };
+  } catch {
+    return {
+      ok: false,
+      error: { code: "INTERNAL_ERROR", message: "Unable to activate invitation." },
+    };
+  }
+}
