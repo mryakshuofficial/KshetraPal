@@ -25,7 +25,23 @@
 - Built modular Super Admin dashboard shell with sidebar navigation, top header search/notifications/quick-actions/theme/profile, real database KPIs, SVG analytics charts, community directory & lifecycle suspension, application detail drawer, users, modules, settings, audit logs, and live health checks.
 - Built flexible `Community -> Sector -> Building -> Floor -> Property` hierarchy (`202612150004`) supporting standalone, custom, and multi-tower layouts with List/Hierarchy views and future interactive map/floor-plan coordinate hooks.
 
-## Phase 05: Approved Modular Community Extensions (Upcoming)
+## Phase 05: Complete Community Operations Management System (Completed)
+
+- **Finance & Billing**: Configurable maintenance billing (`fixed`, `per_sqft`, `per_property_type`), bill generation, atomic manual payment receipts with idempotency, traceable ledger adjustments, income/expense approvals, budgets, and CSV exports (`docs/FINANCE-MANAGEMENT.md`).
+- **Complaints & Services**: Categorized resident tickets, strict transition state machine, staff assignment isolation, internal vs. resident-visible notes, and resolution feedback (`docs/COMPLAINT-MANAGEMENT.md`).
+- **Visitors & Security**: Pre-approved & walk-in visitors, cryptographic SHA-256 QR guest passes (`kp_gp_*`), delivery tracking, restricted domestic help registry, and security incident logging (`docs/VISITOR-SECURITY.md`).
+- **Staff Management**: Staff directory, shift attendance, leave requests, task assignment, and strictly finance-gated payroll ledger (`docs/STAFF-MANAGEMENT.md`).
+- **Communication & Notices**: Digital notice board, utility/emergency announcements, single-vote community polls, meeting minutes, and unconfigured provider abstractions for email/WhatsApp/SMS/voice/UPI/gateways (`docs/COMMUNICATION.md`).
+
+## Phase 06: Resident Experience, Network, Vehicles, Amenities & Open-Source Docs (Completed)
+
+- **Mobile-First Resident Hub & Senior Mode**: Unified resident dashboard, property summary, activity feed, notifications, and toggleable Simplified Senior Citizen / Family mode (`docs/RESIDENT-PORTAL.md`).
+- **Household & Family Permissions**: Household profile, emergency contacts, privacy settings, and per-member permission toggles (`canApproveVisitors`, `canBookAmenities`, `canViewBills`, `canRaiseComplaints`).
+- **Consent-Based Professional Network**: Profession/skill searchable neighbor directory with admin verification, consent opt-in/withdrawal, zero public phone exposure, private contact requests, and `MaskedCallingProvider` interface.
+- **Vehicles, Parking & EV Charging**: Multi-vehicle registration (`car`, `bike`, `bicycle`, `ev`), guest/assigned parking slots, slot transfer workflow, wrong-parking violation reports, entry logs, and EV charging queue foundation.
+- **Amenities, Events & Open-Source Presentation**: Conflict-locked amenity bookings, cancellation rules, event RSVPs/volunteering/budgets, root `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/` templates.
+
+## Phase 07: Approved Modular Community Extensions (Upcoming)
 
 ### A. Property Rental Management
 
@@ -43,6 +59,6 @@
 - Neighbor item lending catalog for tools and household items (drill machines, ladders, wheelchairs, extra chairs, etc.).
 - Borrow request submission, owner approval, return deadline tracking, return timer/reminders, return confirmation, and pre/post item condition records.
 
-## Phase 05: Edge Deployment, Subdomains & Hardening
+## Phase 08: Edge Deployment, Subdomains & Hardening
 
-- Cloudflare deployment (`@opennextjs/cloudflare`), custom subdomain routing (`community-slug.kshetrapal.com`), edge rate limiting (KV/Durable Objects), and security audit.
+- Cloudflare deployment (`@opennextjs/cloudflare`), custom subdomain routing (`community-slug.kshetrapal.com`), edge rate limiting (KV/Durable Objects), offline gate sync support, and security audit.

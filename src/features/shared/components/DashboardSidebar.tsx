@@ -4,16 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  Briefcase,
   Building2,
+  CalendarDays,
+  Car,
   ClipboardList,
   Grid2x2,
+  HeartHandshake,
   Home,
   LayoutDashboard,
+  Megaphone,
+  MessageSquareWarning,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
   Settings2,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { BrandMark } from "@/components/shared/BrandMark";
@@ -30,6 +40,16 @@ const ICON_MAP: NavIconRegistry = {
   audit: ScrollText,
   health: Activity,
   properties: Home,
+  finance: Wallet,
+  complaints: MessageSquareWarning,
+  security: ShieldCheck,
+  staff: UserCheck,
+  communication: Megaphone,
+  resident: Sparkles,
+  family: HeartHandshake,
+  directory: Briefcase,
+  vehicles: Car,
+  amenities: CalendarDays,
 };
 
 interface DashboardSidebarProps {

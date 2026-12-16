@@ -24,3 +24,21 @@ Security is enforced across database, server, and edge layers—never via fronte
 - **Rate Limiting**: Auth, onboarding, invitation activation, and contact Route Handlers apply `checkRateLimit()` (designed for Cloudflare KV / Durable Objects backing in production).
 - **Security Headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy` are configured in `next.config.ts`.
 - **Secrets & Logging Hygiene**: `SUPABASE_SERVICE_ROLE_KEY` is strictly server-only; `recordSecurityAuditLog()` never logs credentials or raw secrets.
+
+## 4. Phase 05 Operational Security Controls
+
+- **Financial Integrity**: `NUMERIC(14,2)` database storage and integer minor-unit calculations prevent float drift; `prevent_immutable_payment_mutation` trigger blocks silent edits/deletes on `bill_payments`; idempotency keys reject duplicate payment submissions; `record_bill_payment_atomic()` runs inside an atomic transaction.
+- **Role-Scoped Operational Queries & RLS**:
+  - Residents view only bills for their assigned properties and `resident_visible` updates on their complaints.
+  - Staff query scope restricts complaints to `assigned_to_staff_id` matching the staff user.
+  - Security guards are blocked from `finance` endpoints and payroll (`staff_salaries`).
+  - Domestic help personal records remain hidden from arbitrary resident reads.
+  - Committee members cannot read or write `staff_salaries`; salary ledger access is limited to `community_owner`, `treasurer`, and `secretary`.
+- **Cryptographic Visitor Passes**: Raw QR guest pass strings (`kp_gp_*`) are returned once on creation and hashed with SHA-256 (`token_hash`) before storage; single-use, multi-use, expiry, and revocation checks are enforced server-side and logged in `qr_scan_events`.
+
+## 5. Phase 06 Resident Privacy, Directory Consent & Booking Integrity
+
+- **Family & Household Privacy**: `resident_households` and `family_members` restrict reads and updates to household members and authorized operations admins; granular family permission flags prevent unauthorized visitor or billing actions.
+- **Consent-Controlled Professional Directory**: Neighbors without explicit `consent_granted = true` and non-`hidden` visibility are excluded both in PostgreSQL RLS and `filterVisibleDirectoryProfiles()`. Personal phone numbers and email addresses are never included in directory search DTOs; `MaskedCallingProvider` prepares future relay calling safely.
+- **Private Vehicle Records**: Resident queries return only the signed-in member's own vehicles and vehicle gate entry logs while keeping shared guest/EV parking availability visible.
+- **Atomic Amenity Overlap Protection**: `prevent_amenity_double_booking()` uses `pg_advisory_xact_lock` to prevent concurrent time-slot double-bookings alongside cancellation notice enforcement.

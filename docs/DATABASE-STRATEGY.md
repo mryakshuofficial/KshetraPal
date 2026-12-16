@@ -31,3 +31,17 @@ Additional rules:
 3. **Controlled Onboarding**: `community_creation_requests` (with `rejection_reason` and `created_community_id`), `community_registration_links`, `community_access_requests`, `community_invitations` (`token_hash`, `expires_at`, email-matched), `community_memberships`.
 4. **Flexible Property Hierarchy**: `property_sectors`, `property_buildings`, `property_floors`, `properties` (with `trg_properties_verify_community` cross-tenant reference integrity trigger).
 5. **Platform Config & Governance**: `platform_settings`, `audit_logs` (append-only security audit trail) + RLS helper functions (`is_super_admin`, `is_active_community_member`, `is_community_admin`).
+
+## 4. Phase 05 Operations Schema (`202612160001` – `202612160003`)
+
+1. **Finance & Billing**: `billing_configs`, `maintenance_bills`, `bill_payments` (immutable via `prevent_immutable_payment_mutation` trigger), `financial_adjustments`, `financial_transactions`, `community_budgets`, and atomic `record_bill_payment_atomic(...)` RPC (`FOR UPDATE` locking + idempotency deduplication).
+2. **Complaints & Services**: `complaints`, `complaint_updates` (visibility-separated `resident_visible` vs `internal_only`), plus `is_finance_admin`, `is_operations_admin`, and `is_property_resident_member` SQL helpers.
+3. **Visitors & Gate Security**: `visitors`, `guest_passes` (SHA-256 `token_hash`), `qr_scan_events`, `deliveries`, `domestic_help_profiles`, `domestic_help_assignments`, `domestic_help_logs`, `security_incidents`.
+4. **Staff & Communication**: `community_staff`, `staff_attendance`, `staff_leave_requests`, `staff_tasks`, `staff_salaries` (restricted to finance/owner RLS), `community_notices`, `notice_read_receipts`, `community_polls`, `poll_votes` (`UNIQUE (poll_id, user_id)`), and `community_meetings`.
+
+## 5. Phase 06 Resident Experience, Directory, Vehicles & Amenities (`202612160004`)
+
+1. **Resident & Family**: `current_community_membership_id(target_community_id)` helper, `resident_households` (including `preferred_simple_mode`, `privacy_settings`, `notification_preferences`), and `family_members` (with per-member permission flags).
+2. **Consent-Based Professional Directory**: `community_professional_profiles` (gated by `consent_granted` and `directory_visibility`) and `professional_contact_requests` (private requester-to-recipient inquiries).
+3. **Vehicles & Parking**: `parking_slots`, `vehicles`, `parking_slot_transfers`, `parking_violations`, `vehicle_entry_logs`, and `ev_charging_bookings`.
+4. **Amenities & Events**: `community_amenities`, `amenity_bookings` (guarded by `prevent_amenity_double_booking()` advisory-lock trigger), `community_events`, and `event_registrations`.

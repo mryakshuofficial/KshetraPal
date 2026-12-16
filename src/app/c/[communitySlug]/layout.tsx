@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { buildCommunityNavItems } from "@/config/navigation";
 import { toCommunityBrandCssVariables } from "@/config/theme";
 import { DashboardShell } from "@/features/shared/components/DashboardShell";
+import { getCommunityRoleCapabilities } from "@/lib/security/community-permissions";
 import {
   getServerSessionSnapshot,
   resolveAuthorizedCommunityPortal,
@@ -29,7 +30,12 @@ export default async function CommunityPortalLayout({ children, params }: Commun
   }
 
   const brandStyles = toCommunityBrandCssVariables(portal.data.branding) as CSSProperties;
-  const navItems = buildCommunityNavItems(portal.data.context.communitySlug, true);
+  const capabilities = getCommunityRoleCapabilities(portal.data.context.role);
+  const navItems = buildCommunityNavItems(
+    portal.data.context.communitySlug,
+    capabilities,
+    portal.data.context.role
+  );
 
   return (
     <div style={brandStyles}>
