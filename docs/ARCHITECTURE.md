@@ -19,8 +19,8 @@ Supabase PostgreSQL + Supabase Auth + Private Storage
 
 ## 2. Layer Responsibilities
 
-- **`src/app/`**: Public marketing routes (`/`, `/about`, `/features`, `/solutions`, `/contact`, `/privacy`, `/terms`), auth/onboarding routes (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/create-community`), protected portals (`/super-admin/dashboard`, `/c/[communitySlug]/dashboard`, `/select-community`, `/pending-access`, `/no-access`), and Route Handlers (`/api/auth/*`, `/api/onboarding/*`, `/api/contact`).
-- **`src/features/`**: Domain-grouped UI modules (`marketing/`, `auth/`, `onboarding/`).
+- **`src/app/`**: Public marketing routes, auth/onboarding routes, Super Admin console (`/super-admin/dashboard`, `/communities`, `/communities/[communityId]`, `/applications`, `/users`, `/modules`, `/settings`, `/audit-logs`, `/health`), community portals (`/c/[communitySlug]/dashboard`, `/properties`), and Route Handlers (`/api/*`).
+- **`src/features/`**: Domain-grouped UI modules (`marketing/`, `auth/`, `onboarding/`, `super-admin/`, `community/`, and shared dashboard chrome `shared/components/`).
 - **`src/components/`**: `ui/` primitives, `layout/` shells, `shared/` widgets (`BrandMark`, `LogoutButton`).
 - **`src/hooks/`**: Client form hooks (`useLoginForm`, `useForgotPasswordForm`, `useResetPasswordForm`, `useCreateCommunityForm`, `useResidentAccessForm`, `useContactForm`).
 - **`src/schemas/`**: Zod validation schemas shared across forms and Route Handlers.

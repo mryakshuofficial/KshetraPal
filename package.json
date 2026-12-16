@@ -12,8 +12,15 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "deps:check": "dpdm --no-warning --no-tree --exit-code circular:1 src/app/page.tsx src/app/layout.tsx src/app/login/page.tsx src/app/register/page.tsx src/app/create-community/page.tsx src/app/c/[communitySlug]/layout.tsx src/proxy.ts",
-    "test": "vitest run"
+    "deps:check": "dpdm --no-warning --no-tree --exit-code circular:1 src/app/page.tsx src/app/layout.tsx src/app/login/page.tsx src/app/register/page.tsx src/app/create-community/page.tsx src/app/super-admin/dashboard/page.tsx src/app/super-admin/communities/page.tsx src/app/super-admin/applications/page.tsx src/app/c/[communitySlug]/layout.tsx src/app/c/[communitySlug]/dashboard/page.tsx src/app/c/[communitySlug]/properties/page.tsx src/proxy.ts",
+    "test": "vitest run",
+    "supabase:start": "npx supabase start",
+    "supabase:stop": "npx supabase stop",
+    "db:reset": "npx supabase db reset --local",
+    "db:status": "npx supabase status",
+    "db:types": "npx supabase gen types typescript --local > src/types/supabase.generated.ts",
+    "seed:local-admin": "tsx scripts/seed-local-super-admin.ts",
+    "env:local-sync": "tsx scripts/sync-local-env.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.20",
@@ -35,7 +42,9 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.5.1",
     "prettier": "^3.5.0",
+    "supabase": "2.122.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "4.23.16",
     "typescript": "^5.8.0",
     "vitest": "^5.1.2"
   }

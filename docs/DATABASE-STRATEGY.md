@@ -24,9 +24,10 @@ Additional rules:
 - Use `timestamptz` for all timestamps and `numeric` for financial amounts (never floating point).
 - Pin `SET search_path = public, pg_temp` on every stored function or trigger.
 
-## 3. Phase 02 Core Schema (`202612150001` & `202612150002`)
+## 3. Phase 02–04 Core Schema (`202612150001` – `202612150004`)
 
 1. **Identity & RBAC**: `profiles` (1:1 with `auth.users`, anti-escalation trigger on `is_super_admin`), `roles` (12 initial roles), `permissions`, `role_permissions`.
-2. **Communities & Branding**: `communities` (`slug`, `community_type`, `status`), `community_branding` (per-community theme colors, logo, favicon, welcome copy).
-3. **Controlled Onboarding**: `community_creation_requests`, `community_registration_links`, `community_access_requests`, `community_invitations` (`token_hash`, `expires_at`, email-matched), `community_memberships`.
-4. **Security & Governance**: `audit_logs` (append-only security audit trail) + RLS helper functions (`is_super_admin`, `is_active_community_member`, `is_community_admin`).
+2. **Communities, Branding & Modules**: `communities` (`slug`, `community_type`, `status`, `suspension_reason`, `property_hierarchy_mode`), `community_branding`, `community_modules`.
+3. **Controlled Onboarding**: `community_creation_requests` (with `rejection_reason` and `created_community_id`), `community_registration_links`, `community_access_requests`, `community_invitations` (`token_hash`, `expires_at`, email-matched), `community_memberships`.
+4. **Flexible Property Hierarchy**: `property_sectors`, `property_buildings`, `property_floors`, `properties` (with `trg_properties_verify_community` cross-tenant reference integrity trigger).
+5. **Platform Config & Governance**: `platform_settings`, `audit_logs` (append-only security audit trail) + RLS helper functions (`is_super_admin`, `is_active_community_member`, `is_community_admin`).

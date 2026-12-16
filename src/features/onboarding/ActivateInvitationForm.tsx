@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -114,8 +115,13 @@ export function ActivateInvitationForm({
             </span>
           </Button>
           <p className="text-center text-xs text-muted">
-            Or sign in / verify your email link as {invitation.email}, then return here to set your
-            password.
+            Already have an account with {invitation.email}?{" "}
+            <Link
+              href={`/login?next=${encodeURIComponent(`/register?token=${token}`)}`}
+              className="font-semibold text-brand hover:underline"
+            >
+              Sign in to link this community
+            </Link>
           </p>
         </div>
       ) : (

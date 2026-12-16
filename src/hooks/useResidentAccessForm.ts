@@ -17,11 +17,26 @@ export function useResidentAccessForm(initialCode = "") {
     resolver: zodResolver(residentAccessRequestSchema),
     defaultValues: {
       registrationCode: initialCode,
+      buildingBlock: "",
+      floorNumber: "",
+      unitLabel: "",
+      propertyType: "Apartment / Flat",
+      occupancyType: "owner",
+      householdSize: 1,
       fullName: "",
+      relationship: "Primary Owner",
+      occupation: "",
       email: "",
       mobile: "",
-      unitLabel: "",
       householdDetails: "",
+      vehicles: "",
+      emergencyContactName: "",
+      emergencyContactPhone: "",
+      bloodGroup: "",
+      bloodGroupConsent: false,
+      professionalSkills: "",
+      privacyConsent: false,
+      correctionRequestNote: "",
     },
   });
 
@@ -47,7 +62,15 @@ export function useResidentAccessForm(initialCode = "") {
     }
 
     setRequestId(payload.data.requestId);
-    form.reset({ registrationCode: values.registrationCode });
+    form.reset({
+      registrationCode: values.registrationCode,
+      propertyType: "Apartment / Flat",
+      occupancyType: "owner",
+      householdSize: 1,
+      relationship: "Primary Owner",
+      bloodGroupConsent: false,
+      privacyConsent: false,
+    });
   });
 
   return { form, onSubmit, serverError, requestId };

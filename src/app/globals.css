@@ -21,6 +21,24 @@
   --kp-danger: #b91c1c;
 }
 
+[data-theme="dark"] {
+  --kp-bg: #141917;
+  --kp-surface: #1b221f;
+  --kp-surface-subtle: #232c28;
+  --kp-fg: #f3f1eb;
+  --kp-fg-muted: #a4aba5;
+  --kp-border: #2e3934;
+  --kp-brand: #2b6b5a;
+  --kp-brand-hover: #357d6a;
+  --kp-brand-fg: #ffffff;
+  --kp-brand-soft: #1f3932;
+  --kp-accent: #e07b4f;
+  --kp-accent-hover: #ea8c63;
+  --kp-accent-fg: #ffffff;
+  --kp-accent-soft: #3a241b;
+  --kp-ring: #4c9c86;
+}
+
 @theme inline {
   --color-background: var(--kp-bg);
   --color-surface: var(--kp-surface);

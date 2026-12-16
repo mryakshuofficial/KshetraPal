@@ -120,6 +120,21 @@ export async function submitResidentAccessRequest(
       };
     }
 
+    const vehiclesList = input.vehicles
+      ? input.vehicles
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : [];
+
+    const emergencyContact =
+      input.emergencyContactName || input.emergencyContactPhone
+        ? {
+            name: input.emergencyContactName || undefined,
+            phone: input.emergencyContactPhone || undefined,
+          }
+        : null;
+
     const { data: created, error } = await admin
       .from("community_access_requests")
       .insert({
@@ -128,8 +143,23 @@ export async function submitResidentAccessRequest(
         full_name: input.fullName,
         email: input.email,
         mobile: input.mobile,
+        building_block: input.buildingBlock,
+        floor_number: input.floorNumber,
         unit_label: input.unitLabel,
+        property_type: input.propertyType,
+        occupancy_type: input.occupancyType,
+        household_size: input.householdSize,
+        relationship: input.relationship,
+        occupation: input.occupation,
         household_details: input.householdDetails || null,
+        vehicles: vehiclesList,
+        emergency_contact: emergencyContact,
+        blood_group: input.bloodGroupConsent && input.bloodGroup ? input.bloodGroup : null,
+        blood_group_consent: input.bloodGroupConsent,
+        professional_skills: input.professionalSkills || null,
+        privacy_consent: input.privacyConsent,
+        consent_recorded_at: new Date().toISOString(),
+        correction_request_note: input.correctionRequestNote || null,
         status: "pending",
       })
       .select("id")
