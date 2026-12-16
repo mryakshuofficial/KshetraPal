@@ -12,6 +12,7 @@ export function useLoginForm(nextPath?: string) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [setupMessage, setSetupMessage] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const form = useForm<LoginFormValues, unknown, LoginInput>({
@@ -26,6 +27,7 @@ export function useLoginForm(nextPath?: string) {
   const onSubmit = form.handleSubmit(async (values) => {
     setServerError(null);
     setSetupMessage(null);
+    setUnverifiedEmail(null);
 
     const authResult = await signInWithEmailPassword({
       email: values.email,
@@ -33,6 +35,9 @@ export function useLoginForm(nextPath?: string) {
     });
 
     if (!authResult.ok) {
+      if (authResult.verificationRequired) {
+        setUnverifiedEmail(values.email.toLowerCase());
+      }
       setServerError(authResult.error.message);
       return;
     }
@@ -51,6 +56,9 @@ export function useLoginForm(nextPath?: string) {
     };
 
     if (!response.ok || !payload.ok || !payload.data) {
+      if (response.status === 403 && payload.error?.message.toLowerCase().includes("verify")) {
+        setUnverifiedEmail(values.email.toLowerCase());
+      }
       setServerError(payload.error?.message ?? "Unable to resolve community workspace.");
       return;
     }
@@ -82,5 +90,6 @@ export function useLoginForm(nextPath?: string) {
     googleLoading,
     serverError,
     setupMessage,
+    unverifiedEmail,
   };
 }

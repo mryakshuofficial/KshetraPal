@@ -1,8 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -11,8 +12,16 @@ import { useCreateCommunityForm } from "@/hooks/useCreateCommunityForm";
 
 const TYPE_OPTIONS = COMMUNITY_TYPES.map((type) => ({ label: type, value: type }));
 
-export function CreateCommunityForm() {
-  const { form, onSubmit, serverError, applicationId } = useCreateCommunityForm();
+interface CreateCommunityFormProps {
+  verifiedEmail: string;
+  verifiedName: string;
+}
+
+export function CreateCommunityForm({ verifiedEmail, verifiedName }: CreateCommunityFormProps) {
+  const { form, onSubmit, serverError, applicationId } = useCreateCommunityForm({
+    verifiedEmail,
+    verifiedName,
+  });
   const {
     register,
     formState: { errors, isSubmitting },
@@ -20,11 +29,18 @@ export function CreateCommunityForm() {
 
   if (applicationId) {
     return (
-      <Alert tone="success" title="Community Application Submitted (Pending Review)">
-        Your application reference is{" "}
-        <span className="font-mono font-semibold">{applicationId}</span>. Applications are reviewed
-        before provisioning—no admin privileges are granted automatically.
-      </Alert>
+      <div className="space-y-4">
+        <Alert tone="success" title="Community Application Submitted (Pending Review)">
+          Your application reference is{" "}
+          <span className="font-mono font-semibold">{applicationId}</span>. Applications are
+          reviewed by a Super Admin before provisioning—no admin privileges are granted
+          automatically.
+        </Alert>
+        <Link href="/account" className={buttonClasses({ variant: "primary", size: "md" })}>
+          View Application Status on Personal Dashboard
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
     );
   }
 
@@ -53,11 +69,11 @@ export function CreateCommunityForm() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input
-          label="Official Email"
+          label="Verified Account Email"
           type="email"
-          placeholder="committee@oakridge.org"
-          error={errors.email?.message}
-          {...register("email")}
+          value={verifiedEmail}
+          disabled
+          hint="Derived strictly from your verified session."
         />
         <Input
           label="Mobile Number"

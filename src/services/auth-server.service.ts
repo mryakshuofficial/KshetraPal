@@ -1,3 +1,4 @@
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { isSupabaseConfigured } from "@/config/env";
 import { sanitizeRedirectPath } from "@/lib/security/redirect";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -9,15 +10,29 @@ import {
 } from "@/services/tenant.service";
 import type { ServiceResult } from "@/types/result";
 
+const VALID_OTP_TYPES: ReadonlyArray<EmailOtpType> = [
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+];
+
 /**
- * Exchanges a Supabase Auth PKCE code (OAuth or email verification/recovery),
- * verifies email confirmation, optionally completes an email-matched invitation,
- * and returns a safe server-determined redirect target.
+ * Exchanges a Supabase Auth PKCE code or verifies an OTP token_hash,
+ * checks email verification, handles expired links cleanly, and resolves
+ * the authoritative post-authentication redirect destination.
  */
 export async function completeAuthCallback(params: {
   code: string | null;
+  tokenHash?: string | null;
+  otpType?: string | null;
   nextPath: string | null;
   inviteToken: string | null;
+  oauthSource?: boolean;
+  errorCode?: string | null;
+  errorDescription?: string | null;
 }): Promise<ServiceResult<{ redirectTo: string }>> {
   if (!isSupabaseConfigured()) {
     return {
@@ -29,30 +44,108 @@ export async function completeAuthCallback(params: {
     };
   }
 
-  if (!params.code) {
+  const safeNext = sanitizeRedirectPath(params.nextPath, "");
+
+  if (params.errorCode || params.errorDescription) {
+    const expired =
+      params.errorCode === "otp_expired" ||
+      (params.errorDescription ?? "").toLowerCase().includes("expired");
+
+    if (safeNext === "/reset-password") {
+      return {
+        ok: true,
+        data: { redirectTo: "/reset-password?error=expired" },
+      };
+    }
+
+    if (expired) {
+      return {
+        ok: true,
+        data: {
+          redirectTo: `/verify-email?status=expired&message=${encodeURIComponent(
+            "Verification link has expired. Enter your email below to resend a fresh link."
+          )}`,
+        },
+      };
+    }
+
     return {
       ok: false,
       error: {
-        code: "VALIDATION_ERROR",
-        message: "Missing authentication code in callback.",
+        code: "UNAUTHORIZED",
+        message: params.errorDescription ?? "Authentication link is invalid or expired.",
       },
     };
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.exchangeCodeForSession(params.code);
+  let authUser: {
+    id: string;
+    email?: string;
+    email_confirmed_at?: string | null;
+    confirmed_at?: string | null;
+    user_metadata?: Record<string, unknown>;
+  } | null = null;
 
-  if (error || !data.user || !data.user.email) {
+  if (params.code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(params.code);
+    if (error || !data.user || !data.user.email) {
+      if (safeNext === "/reset-password") {
+        return { ok: true, data: { redirectTo: "/reset-password?error=expired" } };
+      }
+      return {
+        ok: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Authentication callback verification failed or link has expired.",
+        },
+      };
+    }
+    authUser = data.user;
+  } else if (
+    params.tokenHash &&
+    params.otpType &&
+    VALID_OTP_TYPES.includes(params.otpType as EmailOtpType)
+  ) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: params.tokenHash,
+      type: params.otpType as EmailOtpType,
+    });
+    if (error || !data.user || !data.user.email) {
+      if (params.otpType === "recovery" || safeNext === "/reset-password") {
+        return { ok: true, data: { redirectTo: "/reset-password?error=expired" } };
+      }
+      return {
+        ok: true,
+        data: {
+          redirectTo: `/verify-email?status=expired&message=${encodeURIComponent(
+            "Verification link has expired or was already used."
+          )}`,
+        },
+      };
+    }
+    authUser = data.user;
+  } else {
     return {
       ok: false,
       error: {
-        code: "UNAUTHORIZED",
-        message: "Authentication callback verification failed.",
+        code: "VALIDATION_ERROR",
+        message: "Missing authentication verification parameters in callback.",
       },
     };
   }
 
-  const emailVerified = isUserEmailVerified(data.user);
+  if (!authUser || !authUser.email) {
+    return {
+      ok: false,
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Verified user session could not be established.",
+      },
+    };
+  }
+
+  const emailVerified = isUserEmailVerified(authUser);
   if (!emailVerified) {
     await supabase.auth.signOut();
     return {
@@ -64,37 +157,47 @@ export async function completeAuthCallback(params: {
     };
   }
 
-  const safeNext = sanitizeRedirectPath(params.nextPath, "");
-  if (safeNext === "/reset-password") {
+  if (safeNext === "/reset-password" || params.otpType === "recovery") {
     return { ok: true, data: { redirectTo: "/reset-password" } };
   }
 
   if (params.inviteToken) {
-    const displayName =
-      typeof data.user.user_metadata?.full_name === "string"
-        ? data.user.user_metadata.full_name
-        : (data.user.email.split("@")[0] ?? "Member");
+    if (params.oauthSource) {
+      const displayName =
+        typeof authUser.user_metadata?.full_name === "string"
+          ? authUser.user_metadata.full_name
+          : (authUser.email.split("@")[0] ?? "Member");
 
-    const activation = await activateInvitationForAuthenticatedUser({
-      input: {
-        token: params.inviteToken,
-        fullName: displayName,
-      },
-      userId: data.user.id,
-      authenticatedEmail: data.user.email,
-      emailVerified,
-    });
+      const activation = await activateInvitationForAuthenticatedUser({
+        input: {
+          token: params.inviteToken,
+          fullName: displayName,
+        },
+        userId: authUser.id,
+        authenticatedEmail: authUser.email,
+        emailVerified,
+      });
 
-    if (!activation.ok) {
+      if (!activation.ok) {
+        return { ok: false, error: activation.error };
+      }
+
+      const nextSnapshot = await getServerSessionSnapshot();
       return {
-        ok: false,
-        error: activation.error,
+        ok: true,
+        data: {
+          redirectTo: nextSnapshot.ok
+            ? nextSnapshot.data.destination.path
+            : `/c/${activation.data.communitySlug}/dashboard`,
+        },
       };
     }
 
+    // Email invite click: user is now authenticated & verified; take them to /register?token=...
+    // to set their password/profile name cleanly and activate membership.
     return {
       ok: true,
-      data: { redirectTo: `/c/${activation.data.communitySlug}/dashboard` },
+      data: { redirectTo: `/register?token=${encodeURIComponent(params.inviteToken)}` },
     };
   }
 
@@ -114,8 +217,10 @@ export async function completeAuthCallback(params: {
     safeNext &&
     safeNext !== "/" &&
     safeNext !== "/login" &&
-    snapshot.data.destination.kind === "community" &&
-    safeNext.startsWith(`/c/${snapshot.data.destination.communitySlug}`)
+    (safeNext === "/account" ||
+      safeNext === "/create-community" ||
+      (snapshot.data.destination.kind === "community" &&
+        safeNext.startsWith(`/c/${snapshot.data.destination.communitySlug}`)))
   ) {
     return { ok: true, data: { redirectTo: safeNext } };
   }

@@ -23,8 +23,15 @@ export async function GET(request: Request) {
     requestedNext &&
     requestedNext !== "/" &&
     requestedNext !== "/login" &&
-    snapshot.data.destination.kind === "community" &&
-    requestedNext.startsWith(`/c/${snapshot.data.destination.communitySlug}`)
+    (requestedNext === "/account" ||
+      requestedNext === "/create-community" ||
+      requestedNext === "/select-community" ||
+      requestedNext.startsWith("/register?token=") ||
+      (snapshot.data.destination.kind === "super_admin" &&
+        requestedNext.startsWith("/super-admin")) ||
+      snapshot.data.memberships.some(
+        (m) => m.status === "active" && requestedNext.startsWith(`/c/${m.communitySlug}`)
+      ))
   ) {
     redirectTo = requestedNext;
   }

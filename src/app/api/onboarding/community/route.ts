@@ -3,6 +3,7 @@ import { verifySameOrigin } from "@/lib/security/csrf";
 import { checkRateLimit, extractClientKey } from "@/lib/security/rate-limit";
 import { createCommunitySchema } from "@/schemas/auth";
 import { submitCommunityCreationApplication } from "@/services/onboarding-server.service";
+import { getServerSessionSnapshot } from "@/services/tenant.service";
 
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
@@ -24,6 +25,13 @@ export async function POST(request: Request) {
       },
       { status: 429 }
     );
+  }
+
+  const session = await getServerSessionSnapshot();
+  if (!session.ok) {
+    return NextResponse.json(session, {
+      status: session.error.code === "FORBIDDEN" ? 403 : 401,
+    });
   }
 
   let payload: unknown;
@@ -50,9 +58,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await submitCommunityCreationApplication(parsed.data);
+  const result = await submitCommunityCreationApplication(parsed.data, {
+    userId: session.data.user.id,
+    email: session.data.user.email,
+    fullName: session.data.user.fullName,
+  });
+
   if (!result.ok) {
-    return NextResponse.json(result, { status: 503 });
+    const status =
+      result.error.code === "CONFLICT" ? 409 : result.error.code === "FORBIDDEN" ? 403 : 503;
+    return NextResponse.json(result, { status });
   }
 
   return NextResponse.json(result, { status: 201 });

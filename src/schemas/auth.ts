@@ -16,6 +16,33 @@ export const strongPasswordSchema = z
   .regex(/[A-Z]/, "Include at least one uppercase letter")
   .regex(/[0-9]/, "Include at least one number");
 
+export const registerAccountSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Full name is required").max(120),
+    email: emailSchema,
+    password: strongPasswordSchema,
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+    acceptTerms: z
+      .boolean()
+      .refine((v) => v === true, "You must accept the Terms of Service and Privacy Policy"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const resendVerificationSchema = z.object({
+  email: emailSchema,
+});
+
+export const updateAccountProfileSchema = z.object({
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(120),
+});
+
+export const joinCommunityCodeSchema = z.object({
+  codeOrLink: z.string().trim().min(4, "Paste a registration code, invite link, or token").max(500),
+});
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required").max(128, "Password is too long"),
@@ -38,8 +65,8 @@ export const resetPasswordSchema = z
 
 export const createCommunitySchema = z.object({
   communityName: z.string().trim().min(2, "Community name is required").max(120),
-  applicantName: z.string().trim().min(2, "Applicant name is required").max(120),
-  email: emailSchema,
+  applicantName: z.string().trim().min(2, "Applicant name is required").max(120).optional(),
+  email: emailSchema.optional(),
   mobile: z
     .string()
     .trim()
@@ -143,7 +170,7 @@ export const activateInvitationSchema = z
   .object({
     token: z.string().trim().min(12, "Invitation token is required").max(256),
     fullName: z.string().trim().min(2, "Full name is required").max(120),
-    password: strongPasswordSchema.optional(),
+    password: z.union([strongPasswordSchema, z.literal("")]).optional(),
     confirmPassword: z.string().optional(),
   })
   .refine((data) => !data.password || data.password === data.confirmPassword, {
@@ -158,6 +185,8 @@ export const contactInquirySchema = z.object({
   message: z.string().trim().min(10, "Please share at least 10 characters").max(1500),
 });
 
+export type RegisterAccountFormValues = z.input<typeof registerAccountSchema>;
+export type RegisterAccountInput = z.output<typeof registerAccountSchema>;
 export type LoginFormValues = z.input<typeof loginSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;

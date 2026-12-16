@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { getPublicEnv, isSupabaseConfigured } from "@/config/env";
 import { platformDefaultBranding } from "@/config/theme";
+import { dispatchPortalAccessEmail } from "@/lib/email/transactional";
 import { sha256Hex } from "@/lib/security/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { ReviewCommunityApplicationInput } from "@/schemas/auth";
@@ -269,6 +270,23 @@ export async function reviewCommunityApplication(input: ReviewCommunityApplicati
     };
   }
 
+  if (appRow.status === "approved" && input.decision === "approve" && appRow.created_community_id) {
+    const { data: existingCommunity } = await admin
+      .from("communities")
+      .select("slug")
+      .eq("id", appRow.created_community_id)
+      .maybeSingle();
+
+    return {
+      ok: true,
+      data: {
+        status: "approved",
+        communitySlug: existingCommunity?.slug,
+        emailDispatched: false,
+      },
+    };
+  }
+
   if (appRow.status !== "pending") {
     return {
       ok: false,
@@ -357,27 +375,69 @@ export async function reviewCommunityApplication(input: ReviewCommunityApplicati
   const tokenHash = await sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
 
-  await admin.from("community_invitations").insert({
-    community_id: community.id,
-    email: appRow.email.toLowerCase(),
-    role_key: "community_owner",
-    token_hash: tokenHash,
-    status: "pending",
-    expires_at: expiresAt,
-    invited_by: session.data.user.id,
-  });
-
-  const { data: existingProfile } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("email", appRow.email.toLowerCase())
-    .maybeSingle();
+  let existingProfile: { id: string } | null = null;
+  if (appRow.applicant_user_id) {
+    existingProfile = { id: appRow.applicant_user_id };
+  } else {
+    const { data: profileByEmail } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("email", appRow.email.toLowerCase())
+      .maybeSingle();
+    existingProfile = profileByEmail;
+  }
 
   let emailDispatched = false;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const inviteRedirect = `${appUrl}/api/auth/callback?invite=${encodeURIComponent(rawToken)}`;
 
-  if (!existingProfile) {
+  if (existingProfile) {
+    const { data: dupOwner } = await admin
+      .from("community_memberships")
+      .select("id")
+      .eq("community_id", community.id)
+      .eq("user_id", existingProfile.id)
+      .maybeSingle();
+
+    if (!dupOwner) {
+      await admin.from("community_memberships").insert({
+        community_id: community.id,
+        user_id: existingProfile.id,
+        role_key: "community_owner",
+        status: "active",
+        invited_by: session.data.user.id,
+        activated_at: nowIso,
+      });
+    }
+
+    await admin.from("community_invitations").insert({
+      community_id: community.id,
+      email: appRow.email.toLowerCase(),
+      role_key: "community_owner",
+      token_hash: tokenHash,
+      status: "accepted",
+      accepted_by: existingProfile.id,
+      accepted_at: nowIso,
+      expires_at: expiresAt,
+      invited_by: session.data.user.id,
+    });
+
+    const mailRes = await dispatchPortalAccessEmail({
+      email: appRow.email.toLowerCase(),
+      redirectTo: `${appUrl}/auth/confirm?next=${encodeURIComponent(`/c/${community.slug}/dashboard`)}`,
+    });
+    emailDispatched = mailRes.dispatched;
+  } else {
+    await admin.from("community_invitations").insert({
+      community_id: community.id,
+      email: appRow.email.toLowerCase(),
+      role_key: "community_owner",
+      token_hash: tokenHash,
+      status: "pending",
+      expires_at: expiresAt,
+      invited_by: session.data.user.id,
+    });
+
+    const inviteRedirect = `${appUrl}/auth/confirm?invite=${encodeURIComponent(rawToken)}`;
     const { error: inviteEmailError } = await admin.auth.admin.inviteUserByEmail(
       appRow.email.toLowerCase(),
       {

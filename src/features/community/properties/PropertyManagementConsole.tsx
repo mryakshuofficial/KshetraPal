@@ -24,6 +24,7 @@ interface PropertyManagementConsoleProps {
   communitySlug: string;
   canManage: boolean;
   data: PropertyHierarchyOverview;
+  initialSearch?: string;
 }
 
 const TYPE_FILTERS = PROPERTY_ENTITY_TYPES.map((t) => ({
@@ -39,9 +40,10 @@ export function PropertyManagementConsole({
   communitySlug,
   canManage,
   data,
+  initialSearch = "",
 }: PropertyManagementConsoleProps) {
   const [viewMode, setViewMode] = useState<"list" | "hierarchy">("hierarchy");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [typeFilter, setTypeFilter] = useState("");
   const [occupancyFilter, setOccupancyFilter] = useState("");
   const [selectedUnit, setSelectedUnit] = useState<PropertyUnitItem | null>(null);

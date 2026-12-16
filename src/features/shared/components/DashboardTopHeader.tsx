@@ -221,7 +221,23 @@ export function DashboardTopHeader({
               <div className="absolute right-0 mt-2 w-60 rounded-md border border-border bg-surface p-3 shadow-lg">
                 <p className="truncate text-xs font-semibold text-foreground">{userEmail}</p>
                 <p className="text-[11px] text-muted">{userRoleLabel}</p>
-                <div className="mt-3 border-t border-border pt-2.5">
+                <div className="mt-2.5 space-y-1 border-t border-border pt-2">
+                  <Link
+                    href="/account"
+                    onClick={() => setProfileOpen(false)}
+                    className="block rounded px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface-subtle"
+                  >
+                    Personal Account &amp; Applications
+                  </Link>
+                  <Link
+                    href="/select-community"
+                    onClick={() => setProfileOpen(false)}
+                    className="block rounded px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface-subtle"
+                  >
+                    Switch Community
+                  </Link>
+                </div>
+                <div className="mt-2 border-t border-border pt-2">
                   <form action="/api/auth/logout" method="POST">
                     <button
                       type="submit"

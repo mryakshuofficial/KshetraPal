@@ -9,7 +9,10 @@ import {
   type CreateCommunityInput,
 } from "@/schemas/auth";
 
-export function useCreateCommunityForm() {
+export function useCreateCommunityForm(defaults?: {
+  verifiedName?: string;
+  verifiedEmail?: string;
+}) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [applicationId, setApplicationId] = useState<string | null>(null);
 
@@ -17,8 +20,8 @@ export function useCreateCommunityForm() {
     resolver: zodResolver(createCommunitySchema),
     defaultValues: {
       communityName: "",
-      applicantName: "",
-      email: "",
+      applicantName: defaults?.verifiedName ?? "",
+      email: defaults?.verifiedEmail ?? "",
       mobile: "",
       communityType: "Society",
       approximateProperties: 50,

@@ -16,7 +16,7 @@ const FOOTER_COLUMNS = [
     heading: "Access",
     links: [
       { label: "Sign In", href: "/login" },
-      { label: "Resident Registration", href: "/register" },
+      { label: "Create Account", href: "/register" },
       { label: "Create Community", href: "/create-community" },
       { label: "Forgot Password", href: "/forgot-password" },
     ],

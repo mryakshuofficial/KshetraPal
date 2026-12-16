@@ -10,7 +10,7 @@ Security is enforced across database, server, and edge layers—never via fronte
 
 ## 2. Privilege Escalation & Onboarding Protections
 
-- **No Public Admin Signup**: `/create-community` submits `pending` rows into `community_creation_requests`; `/register` requires a valid admin-generated registration code or invitation token.
+- **No Public Admin Signup**: `/register` creates standard accounts requiring email verification; `/create-community` is restricted to authenticated, email-verified accounts (`applicant_user_id = auth.uid()`) and enters `pending` review without auto-granting privileges; `/register?code=...` requires a valid admin-generated link.
 - **Database Guard Trigger**: `trg_profiles_guard_privileges` blocks non-`service_role` modifications to `profiles.is_super_admin` and `profiles.status`.
 - **SQL Role Constraints**: `community_memberships` and `community_invitations` enforce `CHECK (role_key <> 'super_admin')`; `community_registration_links` restricts default roles to `resident`, `tenant`, or `family_member`.
 - **Cross-Tenant Property Integrity**: `trg_properties_verify_community` and `property.service.ts` verify that `sector_id`, `building_id`, `floor_id`, `owner_membership_id`, and `tenant_membership_id` all belong strictly to the active `community_id`.

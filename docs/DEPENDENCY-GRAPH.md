@@ -40,4 +40,4 @@ flowchart TD
 ## 3. Verification Status
 
 - Tooling: Verified via `npm run deps:check` (`dpdm --no-warning --no-tree --exit-code circular:1`).
-- Coverage: Scans `src/app/page.tsx`, `src/app/layout.tsx`, `src/app/login/page.tsx`, `src/app/register/page.tsx`, `src/app/create-community/page.tsx`, `src/app/super-admin/{dashboard,communities,applications}/page.tsx`, `src/app/c/[communitySlug]/{layout,dashboard,properties,finance,complaints,security,staff,communication,resident,family,directory,vehicles,amenities}/page.tsx`, and `src/proxy.ts`.
+- Coverage: Scans `src/app/page.tsx`, `src/app/layout.tsx`, `src/app/login/page.tsx`, `src/app/register/page.tsx`, `src/app/verify-email/page.tsx`, `src/app/auth/confirm/page.tsx`, `src/app/account/page.tsx`, `src/app/create-community/page.tsx`, `src/app/super-admin/{dashboard,communities,applications}/page.tsx`, `src/app/c/[communitySlug]/{layout,dashboard,properties,finance,complaints,security,staff,communication,resident,family,directory,vehicles,amenities}/page.tsx`, and `src/proxy.ts`.

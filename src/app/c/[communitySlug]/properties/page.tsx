@@ -7,10 +7,15 @@ import { resolveAuthorizedCommunityPortal } from "@/services/tenant.service";
 
 interface CommunityPropertiesPageProps {
   params: Promise<{ communitySlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export default async function CommunityPropertiesPage({ params }: CommunityPropertiesPageProps) {
-  const { communitySlug } = await params;
+export default async function CommunityPropertiesPage({
+  params,
+  searchParams,
+}: CommunityPropertiesPageProps) {
+  const [{ communitySlug }, query] = await Promise.all([params, searchParams]);
+  const initialSearch = typeof query.q === "string" ? query.q : "";
   const [portal, hierarchy] = await Promise.all([
     resolveAuthorizedCommunityPortal(communitySlug),
     getCommunityPropertyHierarchy(communitySlug),
@@ -42,6 +47,7 @@ export default async function CommunityPropertiesPage({ params }: CommunityPrope
           communitySlug={portal.data.context.communitySlug}
           canManage={canManage}
           data={hierarchy.data}
+          initialSearch={initialSearch}
         />
       )}
     </div>

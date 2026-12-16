@@ -40,6 +40,7 @@
 - **Consent-Based Professional Network**: Profession/skill searchable neighbor directory with admin verification, consent opt-in/withdrawal, zero public phone exposure, private contact requests, and `MaskedCallingProvider` interface.
 - **Vehicles, Parking & EV Charging**: Multi-vehicle registration (`car`, `bike`, `bicycle`, `ev`), guest/assigned parking slots, slot transfer workflow, wrong-parking violation reports, entry logs, and EV charging queue foundation.
 - **Amenities, Events & Open-Source Presentation**: Conflict-locked amenity bookings, cancellation rules, event RSVPs/volunteering/budgets, root `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/` templates.
+- **P0 Auth & Onboarding Audit/Repair (`docs/audits/`)**: Added public `/register` sign-up, `/verify-email` pending & resend flow, PKCE+OTP+expired-link callback handling, `/account` personal dashboard, verified `/create-community` gating, idempotent Super Admin owner provisioning + Mailpit email dispatch, and live local E2E verification.
 
 ## Phase 07: Approved Modular Community Extensions (Upcoming)
 

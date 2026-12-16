@@ -73,10 +73,15 @@ export function resolvePostLoginDestination(params: {
   const active = params.memberships.filter((m) => m.status === "active");
 
   if (active.length === 1 && active[0]) {
+    const primary = active[0];
+    const isResidentPortalRole =
+      primary.role === "resident" || primary.role === "tenant" || primary.role === "family_member";
     return {
       kind: "community",
-      path: `/c/${active[0].communitySlug}/dashboard`,
-      communitySlug: active[0].communitySlug,
+      path: isResidentPortalRole
+        ? `/c/${primary.communitySlug}/resident`
+        : `/c/${primary.communitySlug}/dashboard`,
+      communitySlug: primary.communitySlug,
     };
   }
 
@@ -89,7 +94,14 @@ export function resolvePostLoginDestination(params: {
     return { kind: "pending_access", path: "/pending-access" };
   }
 
-  return { kind: "no_access", path: "/no-access" };
+  const hasRevokedOrSuspended = params.memberships.some(
+    (m) => m.status === "revoked" || m.status === "suspended"
+  );
+  if (hasRevokedOrSuspended) {
+    return { kind: "no_access", path: "/no-access" };
+  }
+
+  return { kind: "account", path: "/account" };
 }
 
 /**

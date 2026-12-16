@@ -73,6 +73,17 @@ export async function getServerSessionSnapshot(): Promise<ServiceResult<SessionA
     };
   }
 
+  const emailVerified = isUserEmailVerified(user);
+  if (!emailVerified) {
+    return {
+      ok: false,
+      error: {
+        code: "FORBIDDEN",
+        message: "Please verify your email address before continuing.",
+      },
+    };
+  }
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, is_super_admin, status")

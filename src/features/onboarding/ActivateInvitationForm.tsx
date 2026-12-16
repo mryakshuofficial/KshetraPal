@@ -66,7 +66,16 @@ export function ActivateInvitationForm({
       return;
     }
 
-    router.push(`/c/${payload.data.communitySlug}/dashboard`);
+    const routeRes = await fetch("/api/auth/session-route", { credentials: "same-origin" });
+    const routeData = routeRes.ok
+      ? ((await routeRes.json()) as { ok: boolean; data?: { redirectTo: string } })
+      : null;
+
+    router.push(
+      routeData?.ok && routeData.data?.redirectTo
+        ? routeData.data.redirectTo
+        : `/c/${payload.data.communitySlug}/dashboard`
+    );
     router.refresh();
   });
 

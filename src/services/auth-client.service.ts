@@ -12,7 +12,7 @@ export interface ClientAuthErrorMeta {
 export async function signInWithEmailPassword(params: {
   email: string;
   password: string;
-}): Promise<ServiceResult<{ userId: string }>> {
+}): Promise<ServiceResult<{ userId: string }> & { verificationRequired?: boolean }> {
   if (!isSupabaseConfigured()) {
     return {
       ok: false,
@@ -32,11 +32,40 @@ export async function signInWithEmailPassword(params: {
     });
 
     if (error || !data.user) {
+      const normalized = error?.message.toLowerCase() ?? "";
+      if (normalized.includes("email not confirmed")) {
+        return {
+          ok: false,
+          verificationRequired: true,
+          error: {
+            code: "FORBIDDEN",
+            message: "Your email address is not verified yet. Please confirm your email first.",
+          },
+        };
+      }
+      if (normalized.includes("rate limit") || normalized.includes("too many")) {
+        return {
+          ok: false,
+          error: {
+            code: "RATE_LIMITED",
+            message: "Too many sign-in attempts. Please wait briefly and try again.",
+          },
+        };
+      }
+      if (normalized.includes("banned") || normalized.includes("disabled")) {
+        return {
+          ok: false,
+          error: {
+            code: "FORBIDDEN",
+            message: "This account is currently disabled. Contact your community administrator.",
+          },
+        };
+      }
       return {
         ok: false,
         error: {
           code: "UNAUTHORIZED",
-          message: "Invalid email or password, or email verification is still pending.",
+          message: "Invalid email or password.",
         },
       };
     }
@@ -47,7 +76,136 @@ export async function signInWithEmailPassword(params: {
       ok: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: "Unable to complete sign-in right now. Please try again.",
+        message: "Network error while signing in. Please try again.",
+      },
+    };
+  }
+}
+
+export async function signUpWithEmailPassword(params: {
+  fullName: string;
+  email: string;
+  password: string;
+  nextPath?: string;
+}): Promise<ServiceResult<{ email: string; requiresVerification: boolean }>> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Supabase authentication is not configured yet.",
+      },
+    };
+  }
+
+  try {
+    const supabase = createSupabaseBrowserClient();
+    const safeNext = sanitizeRedirectPath(params.nextPath, "/account");
+    const callbackUrl = new URL("/api/auth/callback", window.location.origin);
+    callbackUrl.searchParams.set("next", safeNext);
+
+    const { data, error } = await supabase.auth.signUp({
+      email: params.email,
+      password: params.password,
+      options: {
+        data: { full_name: params.fullName },
+        emailRedirectTo: callbackUrl.toString(),
+      },
+    });
+
+    if (error) {
+      const normalized = error.message.toLowerCase();
+      if (normalized.includes("already registered") || normalized.includes("already exists")) {
+        return {
+          ok: false,
+          error: {
+            code: "CONFLICT",
+            message: "An account with this email already exists. Please sign in instead.",
+          },
+        };
+      }
+      return {
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: error.message || "Unable to create account.",
+        },
+      };
+    }
+
+    // Supabase returns a user with an empty identities array when email already exists and is confirmed.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return {
+        ok: false,
+        error: {
+          code: "CONFLICT",
+          message:
+            "An account with this email is already registered and verified. Please sign in or reset your password.",
+        },
+      };
+    }
+
+    return {
+      ok: true,
+      data: {
+        email: params.email.toLowerCase(),
+        requiresVerification: !data.session,
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Unable to complete registration right now.",
+      },
+    };
+  }
+}
+
+export async function resendVerificationEmail(
+  email: string
+): Promise<ServiceResult<{ sent: true }>> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Supabase authentication is not configured yet.",
+      },
+    };
+  }
+
+  try {
+    const supabase = createSupabaseBrowserClient();
+    const callbackUrl = new URL("/api/auth/callback", window.location.origin);
+    callbackUrl.searchParams.set("next", "/account");
+
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: {
+        emailRedirectTo: callbackUrl.toString(),
+      },
+    });
+
+    if (error) {
+      return {
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: error.message || "Unable to resend verification email.",
+        },
+      };
+    }
+
+    return { ok: true, data: { sent: true } };
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Network error while resending verification email.",
       },
     };
   }
@@ -78,6 +236,7 @@ export async function startGoogleOAuthSignIn(params?: {
     }
     if (params?.inviteToken) {
       callbackUrl.searchParams.set("invite", params.inviteToken);
+      callbackUrl.searchParams.set("source", "oauth");
     }
 
     const { data, error } = await supabase.auth.signInWithOAuth({

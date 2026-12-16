@@ -8,6 +8,8 @@ const PROTECTED_PREFIXES = [
   "/select-community",
   "/pending-access",
   "/no-access",
+  "/account",
+  "/create-community",
   "/reset-password",
 ] as const;
 
@@ -62,6 +64,15 @@ export async function updateSupabaseSession(request: NextRequest): Promise<NextR
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  const emailVerified = Boolean(user?.email_confirmed_at || user?.confirmed_at);
+  if (protectedRoute && user && !emailVerified && request.nextUrl.pathname !== "/reset-password") {
+    const verifyUrl = new URL("/verify-email", request.url);
+    if (user.email) {
+      verifyUrl.searchParams.set("email", user.email);
+    }
+    return NextResponse.redirect(verifyUrl);
   }
 
   return supabaseResponse;

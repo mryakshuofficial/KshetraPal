@@ -92,10 +92,29 @@ describe("security and tenant isolation guards", () => {
     expect(crossTenantBlocked.ok).toBe(false);
   });
 
-  it("routes super admin, single active, multi active, pending, and no-access users", () => {
+  it("routes super admin, owner dashboard, resident portal, multi active, pending, personal account, and no-access users", () => {
     expect(resolvePostLoginDestination({ isSuperAdmin: true, memberships: [] })).toEqual({
       kind: "super_admin",
       path: "/super-admin/dashboard",
+    });
+
+    expect(
+      resolvePostLoginDestination({
+        isSuperAdmin: false,
+        memberships: [
+          {
+            communityId: "c1",
+            communitySlug: "oakridge",
+            communityName: "Oakridge",
+            role: "community_owner",
+            status: "active",
+          },
+        ],
+      })
+    ).toEqual({
+      kind: "community",
+      path: "/c/oakridge/dashboard",
+      communitySlug: "oakridge",
     });
 
     expect(
@@ -113,7 +132,7 @@ describe("security and tenant isolation guards", () => {
       })
     ).toEqual({
       kind: "community",
-      path: "/c/oakridge/dashboard",
+      path: "/c/oakridge/resident",
       communitySlug: "oakridge",
     });
 
@@ -155,6 +174,24 @@ describe("security and tenant isolation guards", () => {
     ).toEqual({ kind: "pending_access", path: "/pending-access" });
 
     expect(resolvePostLoginDestination({ isSuperAdmin: false, memberships: [] })).toEqual({
+      kind: "account",
+      path: "/account",
+    });
+
+    expect(
+      resolvePostLoginDestination({
+        isSuperAdmin: false,
+        memberships: [
+          {
+            communityId: "c1",
+            communitySlug: "oakridge",
+            communityName: "Oakridge",
+            role: "resident",
+            status: "suspended",
+          },
+        ],
+      })
+    ).toEqual({
       kind: "no_access",
       path: "/no-access",
     });

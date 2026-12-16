@@ -1,4 +1,5 @@
-import { isSupabaseConfigured } from "@/config/env";
+import { getPublicEnv, isSupabaseConfigured } from "@/config/env";
+import { dispatchPortalAccessEmail } from "@/lib/email/transactional";
 import { sha256Hex } from "@/lib/security/rate-limit";
 import { evaluateInvitationAccess } from "@/lib/security/tenant-guard";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -13,12 +14,17 @@ import type { InvitationValidationData } from "@/types/auth";
 import type { ServiceResult } from "@/types/result";
 
 /**
- * Submits a public community creation application as strictly pending.
- * Never grants Super Admin or Community Admin automatically.
+ * Submits a community creation application linked strictly to an authenticated, email-verified user.
+ * Never trusts client-supplied email/userId and never grants admin roles automatically.
  */
 export async function submitCommunityCreationApplication(
-  input: CreateCommunityInput
-): Promise<ServiceResult<{ applicationId: string }>> {
+  input: CreateCommunityInput,
+  verifiedApplicant: {
+    userId: string;
+    email: string;
+    fullName: string | null;
+  }
+): Promise<ServiceResult<{ applicationId: string; emailDispatched: boolean }>> {
   if (!isSupabaseConfigured()) {
     return {
       ok: false,
@@ -31,16 +37,38 @@ export async function submitCommunityCreationApplication(
   }
 
   try {
-    const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const admin = process.env.SUPABASE_SERVICE_ROLE_KEY
       ? createSupabaseAdminClient()
       : await createSupabaseServerClient();
 
-    const { data, error } = await supabase
+    const { data: existingPending } = await admin
+      .from("community_creation_requests")
+      .select("id")
+      .eq("applicant_user_id", verifiedApplicant.userId)
+      .ilike("community_name", input.communityName.trim())
+      .eq("status", "pending")
+      .maybeSingle();
+
+    if (existingPending) {
+      return {
+        ok: false,
+        error: {
+          code: "CONFLICT",
+          message: "You already have a pending application for this community name.",
+        },
+      };
+    }
+
+    const resolvedName =
+      input.applicantName?.trim() || verifiedApplicant.fullName || verifiedApplicant.email;
+
+    const { data, error } = await admin
       .from("community_creation_requests")
       .insert({
+        applicant_user_id: verifiedApplicant.userId,
         community_name: input.communityName,
-        applicant_name: input.applicantName,
-        email: input.email,
+        applicant_name: resolvedName,
+        email: verifiedApplicant.email.toLowerCase(),
         mobile: input.mobile,
         community_type: input.communityType,
         approximate_properties: input.approximateProperties,
@@ -55,13 +83,22 @@ export async function submitCommunityCreationApplication(
       return {
         ok: false,
         error: {
-          code: "INTERNAL_ERROR",
-          message: "Unable to submit community application right now.",
+          code: error?.message.includes("duplicate") ? "CONFLICT" : "INTERNAL_ERROR",
+          message: error?.message.includes("duplicate")
+            ? "A pending application already exists for this community."
+            : "Unable to submit community application right now.",
         },
       };
     }
 
+    const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+    const dispatch = await dispatchPortalAccessEmail({
+      email: verifiedApplicant.email,
+      redirectTo: `${appUrl}/auth/confirm?next=/account`,
+    });
+
     await recordSecurityAuditLog({
+      actorId: verifiedApplicant.userId,
       action: "community.application.submitted",
       targetType: "community_creation_request",
       targetId: data.id,
@@ -70,7 +107,13 @@ export async function submitCommunityCreationApplication(
       },
     });
 
-    return { ok: true, data: { applicationId: data.id } };
+    return {
+      ok: true,
+      data: {
+        applicationId: data.id,
+        emailDispatched: dispatch.dispatched,
+      },
+    };
   } catch {
     return {
       ok: false,
@@ -116,6 +159,25 @@ export async function submitResidentAccessRequest(
         error: {
           code: "FORBIDDEN",
           message: "This community registration link is invalid or expired.",
+        },
+      };
+    }
+
+    const { data: existingPending } = await admin
+      .from("community_access_requests")
+      .select("id")
+      .eq("community_id", link.community_id)
+      .ilike("email", input.email.trim())
+      .eq("status", "pending")
+      .maybeSingle();
+
+    if (existingPending) {
+      return {
+        ok: false,
+        error: {
+          code: "CONFLICT",
+          message:
+            "A pending access request for this email is already under review for this community.",
         },
       };
     }
@@ -333,10 +395,20 @@ export async function activateInvitationForAuthenticatedUser(params: {
       };
     }
 
-    if (params.input.password) {
-      await admin.auth.admin.updateUserById(params.userId, {
+    if (params.input.password && params.input.password.trim().length >= 10) {
+      const serverClient = await createSupabaseServerClient();
+      const { error: pwError } = await serverClient.auth.updateUser({
         password: params.input.password,
       });
+      if (pwError) {
+        return {
+          ok: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: pwError.message || "Could not save your password. Please try again.",
+          },
+        };
+      }
     }
 
     await admin

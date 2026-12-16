@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getPublicEnv, isSupabaseConfigured } from "@/config/env";
+import { dispatchPortalAccessEmail } from "@/lib/email/transactional";
 import { sha256Hex } from "@/lib/security/rate-limit";
 import { isCommunityAdminRole } from "@/lib/security/tenant-guard";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -250,7 +251,22 @@ export async function reviewResidentAccessRequest(params: {
     return { ok: true, data: { status: "rejected" } };
   }
 
-  const assignedRole = reqRow.occupancy_type === "tenant" ? "tenant" : "resident";
+  let linkDefaultRole: string | null = null;
+  if (reqRow.registration_link_id) {
+    const { data: regLink } = await admin
+      .from("community_registration_links")
+      .select("default_role_key")
+      .eq("id", reqRow.registration_link_id)
+      .maybeSingle();
+    linkDefaultRole = regLink?.default_role_key ?? null;
+  }
+
+  const assignedRole =
+    linkDefaultRole === "family_member"
+      ? "family_member"
+      : reqRow.occupancy_type === "tenant"
+        ? "tenant"
+        : "resident";
   const rawToken = randomBytes(24).toString("hex");
   const tokenHash = await sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
@@ -281,7 +297,7 @@ export async function reviewResidentAccessRequest(params: {
 
   let emailDispatched = false;
   const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const inviteRedirect = `${appUrl}/api/auth/callback?invite=${encodeURIComponent(rawToken)}`;
+  const inviteRedirect = `${appUrl}/auth/confirm?invite=${encodeURIComponent(rawToken)}`;
 
   if (!existingProfile) {
     const { error: authInviteError } = await admin.auth.admin.inviteUserByEmail(
@@ -294,6 +310,12 @@ export async function reviewResidentAccessRequest(params: {
       }
     );
     emailDispatched = !authInviteError;
+  } else {
+    const mailRes = await dispatchPortalAccessEmail({
+      email: reqRow.email.toLowerCase(),
+      redirectTo: inviteRedirect,
+    });
+    emailDispatched = mailRes.dispatched;
   }
 
   await admin

@@ -28,19 +28,19 @@ const PLATFORM_MODULE_CATALOG = [
   {
     key: "property_rentals",
     name: "Property Rental Management",
-    phase: "Planned (Phase 05+)",
+    phase: "Planned (Phase 07+)",
     description: "Admin-approved rental listings, deposit terms, and owner-private enquiries.",
   },
   {
     key: "lost_and_found",
     name: "Lost & Found",
-    phase: "Planned (Phase 05+)",
+    phase: "Planned (Phase 07+)",
     description: "Photo-backed item reports, claim requests, and moderator verification.",
   },
   {
     key: "borrow_from_neighbor",
     name: "Borrow From Neighbor",
-    phase: "Planned (Phase 05+)",
+    phase: "Planned (Phase 07+)",
     description:
       "Community tool sharing, owner approval, return deadlines, and condition tracking.",
   },

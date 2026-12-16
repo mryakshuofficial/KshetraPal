@@ -22,8 +22,15 @@ export function LoginFormPanel({
   resetSuccess = false,
 }: LoginFormPanelProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const { form, onSubmit, handleGoogleLogin, googleLoading, serverError, setupMessage } =
-    useLoginForm(nextPath);
+  const {
+    form,
+    onSubmit,
+    handleGoogleLogin,
+    googleLoading,
+    serverError,
+    setupMessage,
+    unverifiedEmail,
+  } = useLoginForm(nextPath);
 
   const {
     register,
@@ -61,8 +68,21 @@ export function LoginFormPanel({
         ) : null}
 
         {serverError ? (
-          <Alert tone="error" title="Sign In Failed">
-            {serverError}
+          <Alert
+            tone={unverifiedEmail ? "warning" : "error"}
+            title={unverifiedEmail ? "Email Verification Required" : "Sign In Failed"}
+          >
+            <div className="space-y-2">
+              <p>{serverError}</p>
+              {unverifiedEmail ? (
+                <Link
+                  href={`/verify-email?email=${encodeURIComponent(unverifiedEmail)}&status=pending`}
+                  className="inline-block font-semibold text-brand underline"
+                >
+                  Open Verification &amp; Resend Link
+                </Link>
+              ) : null}
+            </div>
           </Alert>
         ) : null}
 
@@ -156,12 +176,20 @@ export function LoginFormPanel({
           <span>{googleLoading ? "Connecting to Google..." : "Continue with Google"}</span>
         </Button>
 
-        <p className="text-center text-sm text-muted">
-          Setting up a new community?{" "}
-          <Link href="/create-community" className="font-semibold text-accent hover:underline">
-            Create Community
-          </Link>
-        </p>
+        <div className="space-y-1.5 text-center text-sm text-muted">
+          <p>
+            New to KshetraPal?{" "}
+            <Link href="/register" className="font-semibold text-brand hover:underline">
+              Create Account
+            </Link>
+          </p>
+          <p className="text-xs">
+            Setting up a new community?{" "}
+            <Link href="/create-community" className="font-semibold text-accent hover:underline">
+              Create Community
+            </Link>
+          </p>
+        </div>
       </div>
     </section>
   );

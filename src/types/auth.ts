@@ -10,9 +10,14 @@ export interface AuthenticatedSessionUser {
 
 export type PostLoginDestination =
   | { kind: "super_admin"; path: "/super-admin/dashboard" }
-  | { kind: "community"; path: `/c/${string}/dashboard`; communitySlug: string }
+  | {
+      kind: "community";
+      path: `/c/${string}/dashboard` | `/c/${string}/resident`;
+      communitySlug: string;
+    }
   | { kind: "select_community"; path: "/select-community" }
   | { kind: "pending_access"; path: "/pending-access" }
+  | { kind: "account"; path: "/account" }
   | { kind: "no_access"; path: "/no-access" };
 
 export interface InvitationValidationData {

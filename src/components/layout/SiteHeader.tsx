@@ -38,9 +38,12 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
-          <Link href="/login" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+        <div className="hidden items-center gap-2 md:flex">
+          <Link href="/login" className={buttonClasses({ variant: "ghost", size: "sm" })}>
             Sign In
+          </Link>
+          <Link href="/register" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+            Create Account
           </Link>
           <Link
             href="/create-community"
@@ -88,6 +91,13 @@ export function SiteHeader() {
               className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
             >
               Sign In
+            </Link>
+            <Link
+              href="/register"
+              onClick={() => setMobileOpen(false)}
+              className={buttonClasses({ variant: "outline", size: "md", className: "w-full" })}
+            >
+              Create Account
             </Link>
             <Link
               href="/create-community"

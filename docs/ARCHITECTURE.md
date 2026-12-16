@@ -19,7 +19,7 @@ Supabase PostgreSQL + Supabase Auth + Private Storage
 
 ## 2. Layer Responsibilities
 
-- **`src/app/`**: Public marketing routes, auth/onboarding routes, Super Admin console (`/super-admin/dashboard`, `/communities`, `/communities/[communityId]`, `/applications`, `/users`, `/modules`, `/settings`, `/audit-logs`, `/health`), community portals (`/c/[communitySlug]/dashboard`, `/properties`, `/finance`, `/complaints`, `/security`, `/staff`, `/communication`, `/resident`, `/family`, `/directory`, `/vehicles`, `/amenities`), and Route Handlers (`/api/*`).
+- **`src/app/`**: Public marketing routes, auth/account routes (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/account`, `/create-community`), Super Admin console (`/super-admin/*`), community portals (`/c/[communitySlug]/dashboard`, `/properties`, `/finance`, `/complaints`, `/security`, `/staff`, `/communication`, `/resident`, `/family`, `/directory`, `/vehicles`, `/amenities`), and Route Handlers (`/api/*`).
 - **`src/features/`**: Domain-grouped UI modules (`marketing/`, `auth/`, `onboarding/`, `super-admin/`, `community/{properties,finance,complaints,security,staff,communication,resident,directory,vehicles,amenities,shared}/`, and shared dashboard chrome `shared/components/`).
 - **`src/components/`**: `ui/` primitives, `layout/` shells, `shared/` widgets (`BrandMark`, `LogoutButton`).
 - **`src/hooks/`**: Client form hooks (`useLoginForm`, `useForgotPasswordForm`, `useResetPasswordForm`, `useCreateCommunityForm`, `useResidentAccessForm`, `useContactForm`).

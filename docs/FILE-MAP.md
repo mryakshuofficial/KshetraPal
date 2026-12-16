@@ -16,6 +16,7 @@
 ## Documentation (`docs/`)
 
 - `PRODUCT-OVERVIEW.md`, `ARCHITECTURE.md`, `DATABASE-STRATEGY.md`, `AUTHENTICATION-FLOW.md`, `MULTI-TENANCY.md`, `SECURITY.md`, `UI-UX-DESIGN-SYSTEM.md`, `FILE-MAP.md`, `DEVELOPMENT-ROADMAP.md`, `DEPENDENCY-GRAPH.md`, `LOCAL-DEVELOPMENT.md`, `DOCKER.md`, `PROPERTY-HIERARCHY.md`, `FINANCE-MANAGEMENT.md`, `COMPLAINT-MANAGEMENT.md`, `VISITOR-SECURITY.md`, `STAFF-MANAGEMENT.md`, `COMMUNICATION.md`, `RESIDENT-PORTAL.md`.
+- `docs/audits/`: `WORKFLOW-AUDIT.md`, `WORKFLOW-DEPENDENCY-GRAPH.md`, `BROKEN-WORKFLOWS.md`.
 - `docs/references/`: `AGENCYOS-DASHBOARD-RESEARCH.md`, `NGX-ADMIN-RESEARCH.md`, `DASHBOARD-DESIGN-DECISIONS.md`.
 
 ## Database (`supabase/`)
@@ -29,6 +30,7 @@
 - `supabase/migrations/202612160002_phase05_security_staff_communication.sql`: Phase 05 visitors, cryptographic QR guest passes, deliveries, domestic help, security incidents, staff/attendance/leaves/tasks/salaries, notices/polls/meetings, and operational permissions.
 - `supabase/migrations/202612160003_phase05_qualify_rls_policies.sql`: Explicitly qualified community ID subqueries across Phase 05 RLS policies.
 - `supabase/migrations/202612160004_phase06_resident_network_vehicles_amenities_events.sql`: Phase 06 resident households, family permissions, consent-based professional network, vehicles/parking/EV charging, amenities with advisory-lock double-booking prevention, community events, and permissions.
+- `supabase/migrations/202612160005_p0_auth_community_application_ownership.sql`: P0 applicant ownership column, RLS, duplicate-pending application prevention, and duplicate access-request guard.
 - `supabase/seed.sql`: Safe idempotent local system configuration and permission reference seed.
 - `supabase/seed/README.md`: Seed policy note.
 
@@ -37,13 +39,14 @@
 - `src/proxy.ts`: Next.js 16 request proxy for Supabase session refresh and protected route redirects.
 - `src/app/`:
   - Public routes: `page.tsx` (`/`), `about/page.tsx`, `features/page.tsx`, `solutions/page.tsx`, `contact/page.tsx`, `privacy/page.tsx`, `terms/page.tsx`.
-  - Auth & onboarding routes: `login/page.tsx`, `register/page.tsx`, `forgot-password/page.tsx`, `reset-password/page.tsx`, `create-community/page.tsx`.
+  - Auth, account & onboarding routes: `login/page.tsx`, `register/page.tsx`, `verify-email/page.tsx`, `auth/confirm/page.tsx`, `forgot-password/page.tsx`, `reset-password/page.tsx`, `account/page.tsx`, `create-community/page.tsx`.
   - Protected routes: `super-admin/{dashboard,communities,communities/[communityId],applications,users,modules,settings,audit-logs,health}/page.tsx`, `super-admin/loading.tsx`, `c/[communitySlug]/layout.tsx`, `c/[communitySlug]/{dashboard,properties,finance,complaints,security,staff,communication,resident,family,directory,vehicles,amenities}/page.tsx`, `c/[communitySlug]/loading.tsx`, `select-community/page.tsx`, `pending-access/page.tsx`, `no-access/page.tsx`.
-  - Route Handlers: `api/auth/*`, `api/onboarding/*`, `api/super-admin/{applications/review,communities/lifecycle,communities/[communityId],modules,settings}/route.ts`, `api/c/[communitySlug]/{registration-links,access-requests/review,properties/*,finance,complaints,security,staff,communication,household,directory,vehicles,amenities}/route.ts`, `api/contact/route.ts`.
+  - Route Handlers: `api/auth/{callback,logout,register,resend-verification,session-route}/route.ts`, `api/account/profile/route.ts`, `api/onboarding/*`, `api/super-admin/{applications/review,communities/lifecycle,communities/[communityId],modules,settings}/route.ts`, `api/c/[communitySlug]/{registration-links,access-requests/review,properties/*,finance,complaints,security,staff,communication,household,directory,vehicles,amenities}/route.ts`, `api/contact/route.ts`.
 - `src/features/`:
   - `shared/components/`: `DashboardShell.tsx`, `DashboardSidebar.tsx`, `DashboardTopHeader.tsx`, `StatCard.tsx`, `EmptyState.tsx`, `SlideOverDrawer.tsx`, `ConfirmReasonDialog.tsx`.
   - `marketing/`: `HeroSection.tsx`, `PlatformOverviewSections.tsx`, `SecurityAndCtaSections.tsx`, `ContactForm.tsx`.
-  - `auth/`: `LoginShowcasePanel.tsx`, `LoginFormPanel.tsx`, `GoogleIcon.tsx`, `AuthCardShell.tsx`, `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`.
+  - `auth/`: `LoginShowcasePanel.tsx`, `LoginFormPanel.tsx`, `CreateAccountForm.tsx`, `VerifyEmailPanel.tsx`, `AuthConfirmClient.tsx`, `GoogleIcon.tsx`, `AuthCardShell.tsx`, `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`.
+  - `account/`: `AccountDashboardConsole.tsx`.
   - `onboarding/`: `CreateCommunityForm.tsx`, `ResidentAccessForm.tsx`, `ActivateInvitationForm.tsx`.
   - `super-admin/`: `SuperAdminShell.tsx`, `analytics/{BarChartCard,ActiveRatioCard}.tsx`, `communities/{CommunityDirectoryTable,CommunityDetailEditor}.tsx`, `applications/ApplicationsConsole.tsx`, `settings/PlatformSettingsEditor.tsx`.
   - `community/`: `CommunityOnboardingConsole.tsx`, `shared/communityApi.ts`, `properties/{PropertyManagementConsole,PropertyHierarchyTree,PropertyStructureForms}.tsx`, `finance/FinanceConsole.tsx`, `complaints/ComplaintsConsole.tsx`, `security/SecurityGateConsole.tsx`, `staff/StaffConsole.tsx`, `communication/CommunicationConsole.tsx`, `resident/{ResidentHubConsole,FamilyPrivacyConsole}.tsx`, `directory/ProfessionalDirectoryConsole.tsx`, `vehicles/VehiclesParkingConsole.tsx`, `amenities/AmenitiesEventsConsole.tsx`.
@@ -52,12 +55,12 @@
   - `layout/`: `AppShell.tsx`, `SiteHeader.tsx`, `SiteFooter.tsx`.
   - `shared/`: `BrandMark.tsx`, `LogoutButton.tsx`.
 - `src/hooks/`: `useLoginForm.ts`, `useForgotPasswordForm.ts`, `useResetPasswordForm.ts`, `useCreateCommunityForm.ts`, `useResidentAccessForm.ts`, `useContactForm.ts`.
-- `src/services/`: `auth-client.service.ts`, `auth-server.service.ts`, `onboarding-server.service.ts`, `tenant.service.ts`, `super-admin.service.ts`, `super-admin-directory.service.ts`, `community-admin.service.ts`, `property.service.ts`, `finance.service.ts`, `complaints.service.ts`, `security-gate.service.ts`, `staff.service.ts`, `communication.service.ts`, `resident-context.helper.ts`, `resident-household.service.ts`, `professional-directory.service.ts`, `vehicles-parking.service.ts`, `amenities-events.service.ts`.
+- `src/services/`: `auth-client.service.ts`, `auth-server.service.ts`, `account.service.ts`, `onboarding-server.service.ts`, `tenant.service.ts`, `super-admin.service.ts`, `super-admin-directory.service.ts`, `community-admin.service.ts`, `property.service.ts`, `finance.service.ts`, `complaints.service.ts`, `security-gate.service.ts`, `staff.service.ts`, `communication.service.ts`, `resident-context.helper.ts`, `resident-household.service.ts`, `professional-directory.service.ts`, `vehicles-parking.service.ts`, `amenities-events.service.ts`.
 - `src/schemas/`: `common.ts`, `env.ts`, `auth.ts`, `super-admin.ts`, `properties.ts`, `finance.ts`, `operations.ts`, `resident-experience.ts`.
 - `src/types/`: `result.ts`, `tenant.ts`, `auth.ts`, `governance.ts`, `properties.ts`, `operations.ts`, `resident-experience.ts`.
-- `src/lib/`: `supabase/{client,server,middleware,admin}.ts`, `security/{redirect,tenant-guard,community-permissions,rate-limit,csrf}.ts`, `integrations/providers.ts`, `utils/{cn,http,money}.ts`.
+- `src/lib/`: `email/transactional.ts`, `supabase/{client,server,middleware,admin}.ts`, `security/{redirect,tenant-guard,community-permissions,rate-limit,csrf}.ts`, `integrations/providers.ts`, `utils/{cn,http,money}.ts`.
 - `src/config/`: `env.ts`, `site.ts`, `theme.ts`, `navigation.ts`.
 
 ## Tests (`tests/`)
 
-- `tests/security.test.ts`, `tests/auth-and-tenancy.test.ts`, `tests/security-negative.test.ts`, `tests/phase04-governance-and-properties.test.ts`, `tests/phase05-operations-and-security.test.ts`, `tests/phase06-resident-network-and-security.test.ts`.
+- `tests/security.test.ts`, `tests/auth-and-tenancy.test.ts`, `tests/security-negative.test.ts`, `tests/p0-auth-onboarding-e2e.test.ts`, `tests/phase04-governance-and-properties.test.ts`, `tests/phase05-operations-and-security.test.ts`, `tests/phase06-resident-network-and-security.test.ts`.
