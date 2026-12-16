@@ -51,3 +51,9 @@ Additional rules:
 1. **Unified Marketplace**: `community_marketplace_listings` (`section`, `category`, `status`, `owner_membership_id`, `property_id`, `contact_consent`, `metadata`) and `marketplace_interactions` (with strict private RLS scoping for claimant proof, borrow date windows, group-buy joins, and carpool seat approvals).
 2. **Rental Agreements**: `rental_agreements` (`property_id`, `owner_membership_id`, `tenant_membership_id`, `monthly_rent`, `security_deposit`, `lease_start`, `lease_end`, `reminder_days_before`) separated cleanly from `properties.occupancy_status`.
 3. **Service Ratings & Moderation**: `marketplace_provider_reviews` (unique per reviewer/listing) and `marketplace_reports` (reporter + operations moderator visibility).
+
+### Phases 08–10 Tables (Migrations `202612160007` & `202612160008`)
+
+1. **Emergency & Family Safety**: `emergency_sos_alerts`, `blood_donor_profiles` (opt-in RLS), `blood_donation_requests`, `senior_safety_checkins`, `child_safety_profiles`, and `child_exit_requests` (parent/guard/admin RLS only).
+2. **Offline Gate Sync, Staff Passport & EV Charging**: `gate_offline_sync_events` (`UNIQUE (community_id, client_event_id)`), `security_patrol_logs`, `gate_shift_handovers`, `staff_passports`, `staff_passport_disputes`, `ev_charging_stations`, plus extended `ev_charging_bookings`.
+3. **Documents, Assets, AI, Sustainability & Privacy**: `community_documents`, `document_versions`, `community_assets`, `asset_maintenance_logs`, `import_batches`, `automation_workflows`, `automation_executions`, `sustainability_metrics`, `community_initiatives`, `privacy_data_requests`, `sensitive_access_logs`, and white-label columns on `community_branding`.

@@ -27,6 +27,8 @@ export interface DashboardNavItem {
     | "vehicles"
     | "amenities"
     | "marketplace"
+    | "safety"
+    | "documents"
     | "account";
   badgeCount?: number;
 }
@@ -198,6 +200,14 @@ export function buildCommunityNavItems(
     });
   }
 
+  items.push({
+    key: "documents",
+    label: "Documents & Assets",
+    href: `${base}/documents`,
+    group: "OPERATIONS",
+    iconName: "documents",
+  });
+
   // COMMUNITY LIFE
   items.push({
     key: "communication",
@@ -229,6 +239,14 @@ export function buildCommunityNavItems(
     iconName: "marketplace",
   });
 
+  items.push({
+    key: "safety",
+    label: "Safety & SOS",
+    href: `${base}/safety`,
+    group: "COMMUNITY LIFE",
+    iconName: "safety",
+  });
+
   // PERSONAL
   items.push({
     key: "account",
@@ -251,10 +269,7 @@ export function buildCommunityNavItems(
   items.push({
     key: "settings",
     label: "Settings",
-    href:
-      !capabilities || capabilities.canAccessResidentPortal
-        ? `${base}/family#preferences`
-        : "/account#settings",
+    href: `${base}/settings`,
     group: "PERSONAL",
     iconName: "settings",
   });

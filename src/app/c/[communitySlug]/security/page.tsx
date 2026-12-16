@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/Alert";
+import { GateOfflineSyncPanel } from "@/features/community/security/GateOfflineSyncPanel";
 import { SecurityGateConsole } from "@/features/community/security/SecurityGateConsole";
 import { getCommunityPropertyHierarchy } from "@/services/property.service";
+import { getAdvancedSecurityOverview } from "@/services/security-gate-advanced.service";
 import { getSecurityGateOverview } from "@/services/security-gate.service";
 import { resolveAuthorizedCommunityPortal } from "@/services/tenant.service";
 
@@ -16,9 +18,10 @@ export default async function CommunitySecurityPage({ params }: CommunitySecurit
     redirect("/no-access");
   }
 
-  const [overview, hierarchy] = await Promise.all([
+  const [overview, hierarchy, advSecurity] = await Promise.all([
     getSecurityGateOverview(communitySlug),
     getCommunityPropertyHierarchy(communitySlug),
+    getAdvancedSecurityOverview(communitySlug),
   ]);
 
   const propertyOptions = hierarchy.ok
@@ -62,6 +65,15 @@ export default async function CommunitySecurityPage({ params }: CommunitySecurit
           propertyOptions={propertyOptions}
         />
       )}
+
+      {overview.ok && overview.data.isSecurityOperator && advSecurity.ok ? (
+        <GateOfflineSyncPanel
+          communitySlug={portal.data.context.communitySlug}
+          initialSyncEvents={advSecurity.data.syncEvents}
+          initialPatrols={advSecurity.data.patrols}
+          initialHandovers={advSecurity.data.handovers}
+        />
+      ) : null}
     </div>
   );
 }

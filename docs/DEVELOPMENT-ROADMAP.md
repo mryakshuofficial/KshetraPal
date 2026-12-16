@@ -52,6 +52,10 @@
   - **Buy & Sell & Local Services**: Pre-owned items, Plumber/Electrician/Carpenter/AC/Cleaning/Local Shop listings, moderator provider verification, booking requests, and 1–5 star ratings.
   - **Group Buying & Carpooling**: Group quantity minimums, deadlines, organizer coordination status (no fake online payments), shared rides with seat reservation limits, and safety reporting/moderation.
 
-## Phase 08: Edge Deployment, Subdomains & Hardening
+## Phase 08–10: Emergency Safety, Smart Security, Staff Passport, EV, Docs/Assets, AI, Analytics & White-Label (Completed)
 
-- Cloudflare deployment (`@opennextjs/cloudflare`), custom subdomain routing (`community-slug.kshetrapal.com`), edge rate limiting (KV/Durable Objects), offline gate sync support, and security audit.
+- **Emergency & Family Safety (`/c/[slug]/safety`)**: One-tap SOS alerts, opt-in blood donor matching, medical network integration, senior daily `"I'm Okay"` check-ins, and parent-verified child gate exits.
+- **Advanced Smart Security & Staff Passport (`/c/[slug]/security`, `/staff`, `/vehicles`)**: Offline-first gate PWA (`public/sw-gate.js`) with idempotent `client_event_id` batch sync, patrols, shift handovers, consent-gated Universal Staff Passports, and EV stations with priority ordering & idle fee computation.
+- **Documents, Assets & CSV Importer (`/c/[slug]/documents`)**: Versioned private document vault, AMC/warranty asset tracking, and dry-run/commit/rollback importer.
+- **AI, Analytics, Green Score, White-Label & Privacy (`/c/[slug]/settings`)**: Free-first Ollama + local deterministic complaint triage/FAQ/notice drafter, automation workflow retries, Green Society Score + initiatives, community branding/subdomain routing, and self-service JSON data export.
+- **Remaining Hardware / External Hardening**: Paid payment gateways, SMS/WhatsApp relays, external RTSP/ANPR bridges, external 112 emergency gateways, and Cloudflare production edge deploy (`@opennextjs/cloudflare`) await environment provisioning.

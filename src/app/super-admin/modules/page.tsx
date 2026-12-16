@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SuperAdminShell } from "@/features/super-admin/SuperAdminShell";
+import { getIntegrationStatusRegistry } from "@/lib/integrations/providers";
 import { listCommunitiesDirectory } from "@/services/super-admin-directory.service";
 
 export const metadata: Metadata = {
@@ -52,10 +53,32 @@ const PLATFORM_MODULE_CATALOG = [
     description:
       "Unified buy & sell, local service directory with ratings, group orders, carpooling, and moderation.",
   },
+  {
+    key: "emergency_safety",
+    name: "Emergency SOS, Blood Donors, Senior & Kids Safety",
+    phase: "Active",
+    description:
+      "SOS alerts, opt-in blood donor matching, senior daily check-ins, and parent-verified child exits.",
+  },
+  {
+    key: "smart_security_passport",
+    name: "Offline Gate PWA, Staff Passport & EV Charging",
+    phase: "Active",
+    description:
+      "Offline gate sync queue, patrols, shift handovers, consent-gated staff passports, and EV stations.",
+  },
+  {
+    key: "docs_ai_whitelabel",
+    name: "Documents, Assets, Free-First AI, Green Score & White-Label",
+    phase: "Active",
+    description:
+      "Document vault, AMC inventory, CSV importer, workflow rules, sustainability score, and custom themes.",
+  },
 ] as const;
 
 export default async function SuperAdminModulesPage() {
   const communities = await listCommunitiesDirectory({ page: 1, pageSize: 10 });
+  const integrations = getIntegrationStatusRegistry();
 
   return (
     <SuperAdminShell
@@ -108,6 +131,25 @@ export default async function SuperAdminModulesPage() {
               ))}
             </div>
           ) : null}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="text-sm font-semibold text-foreground">
+            Integration &amp; Provider Configuration Registry
+          </h2>
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 text-xs">
+            {integrations.map((intItem) => (
+              <div key={intItem.key} className="rounded-lg border border-border p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">{intItem.label}</span>
+                  <Badge tone={intItem.mode === "unconfigured" ? "neutral" : "success"}>
+                    {intItem.mode}
+                  </Badge>
+                </div>
+                <p className="mt-1.5 text-muted">{intItem.note}</p>
+              </div>
+            ))}
+          </div>
         </Card>
       </div>
     </SuperAdminShell>

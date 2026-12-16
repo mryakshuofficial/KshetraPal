@@ -134,6 +134,8 @@ export function DashboardTopHeader({
             <div className="relative">
               <button
                 type="button"
+                aria-label="Quick Actions"
+                aria-expanded={quickOpen}
                 onClick={() => {
                   setQuickOpen((prev) => !prev);
                   setNotifOpen(false);

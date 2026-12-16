@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/Alert";
+import { EvAdvancedPanel } from "@/features/community/vehicles/EvAdvancedPanel";
 import { VehiclesParkingConsole } from "@/features/community/vehicles/VehiclesParkingConsole";
+import { getEvStationsAndQueue } from "@/services/ev-charging-advanced.service";
 import { getCommunityPropertyHierarchy } from "@/services/property.service";
 import { resolveAuthorizedCommunityPortal } from "@/services/tenant.service";
 import { getVehiclesAndParkingOverview } from "@/services/vehicles-parking.service";
@@ -16,9 +18,10 @@ export default async function CommunityVehiclesPage({ params }: CommunityVehicle
     redirect("/no-access");
   }
 
-  const [overview, hierarchy] = await Promise.all([
+  const [overview, hierarchy, evAdvanced] = await Promise.all([
     getVehiclesAndParkingOverview(communitySlug),
     getCommunityPropertyHierarchy(communitySlug),
+    getEvStationsAndQueue(communitySlug),
   ]);
 
   const propertyOptions = hierarchy.ok
@@ -58,6 +61,15 @@ export default async function CommunityVehiclesPage({ params }: CommunityVehicle
           propertyOptions={propertyOptions}
         />
       )}
+
+      {overview.ok && evAdvanced.ok ? (
+        <EvAdvancedPanel
+          communitySlug={portal.data.context.communitySlug}
+          canManage={overview.data.canManageParking || overview.data.canManageOps}
+          stations={evAdvanced.data.stations}
+          bookings={evAdvanced.data.bookings}
+        />
+      ) : null}
     </div>
   );
 }

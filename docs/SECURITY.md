@@ -48,3 +48,8 @@ Security is enforced across database, server, and edge layers—never via fronte
   - **Moderator-Only Privilege Gates**: Approving `pending_approval` rental listings, marking `verifiedProvider = true` on local services, and removing flagged listings enforce `canModerateMarketplace` server-side.
   - **Borrow Conflict & Capacity Integrity**: Overlap detection prevents concurrent approved/picked-up borrow bookings; carpool join approval atomically updates `availableSeats`; group-buying enforces joining deadlines and participant caps.
   - **Safe Attachment Validation**: Image references reject path traversal (`..`), script schemes, and non-JPEG/PNG/WebP magic-byte signatures (`src/lib/security/upload-validation.ts`).
+- **Safety, Staff Passport & Governance Controls (Phases 08–10)**:
+  - **Medical & Child Privacy**: Blood donor listings enforce `consent_granted = true AND is_available = true` with zero public phone disclosure; child safety & gate exit records are strictly scoped to parent, gate guards, and operations admins.
+  - **Cross-Community Passport Consent**: Staff passport lookups across societies return `403` unless the holder explicitly enables `external_share_consent`, logged to `sensitive_access_logs`.
+  - **Document Isolation & Importer Safety**: Documents enforce `visibility` scopes (`community_all`, `committee_only`, `owner_only`, `restricted_private`) and validate `PDF/JPEG/PNG/WebP` magic bytes; CSV imports stage in preview (`import_batches`) prior to authorized commit with full batch rollback.
+  - **White-Label & Subdomain Safety**: Subdomain host resolution rejects `localhost`, raw IP addresses, and reserved hosts while validating custom hex palettes against `#RRGGBB`.

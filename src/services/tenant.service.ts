@@ -176,7 +176,7 @@ export async function resolveAuthorizedCommunityPortal(
   const { data: brandingRow } = await supabase
     .from("community_branding")
     .select(
-      "community_name, logo_url, primary_color, secondary_color, background_color, theme_preference, welcome_message, favicon_url"
+      "community_name, logo_url, primary_color, secondary_color, accent_color, background_color, theme_preference, welcome_message, favicon_url"
     )
     .eq("community_id", verified.data.communityId)
     .maybeSingle();
@@ -188,7 +188,10 @@ export async function resolveAuthorizedCommunityPortal(
     communityName,
     logoUrl: brandingRow?.logo_url ?? null,
     primaryColor: brandingRow?.primary_color ?? platformDefaultBranding.primaryColor,
-    secondaryColor: brandingRow?.secondary_color ?? platformDefaultBranding.secondaryColor,
+    secondaryColor:
+      brandingRow?.accent_color ??
+      brandingRow?.secondary_color ??
+      platformDefaultBranding.secondaryColor,
     backgroundColor: brandingRow?.background_color ?? platformDefaultBranding.backgroundColor,
     themePreference:
       (brandingRow?.theme_preference as ThemePreference | undefined) ??

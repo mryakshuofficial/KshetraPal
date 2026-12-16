@@ -139,3 +139,104 @@ export const unconfiguredMaskedCallingProvider: MaskedCallingProvider = {
     };
   },
 };
+
+export interface CctvCameraAdapter {
+  readonly name: string;
+  fetchGateSnapshot(params: {
+    communityId: string;
+    gateName: string;
+  }): Promise<ProviderDispatchResult<{ snapshotUrl: string; capturedAt: string }>>;
+}
+
+export interface AnprGateAdapter {
+  readonly name: string;
+  recognizePlate(params: {
+    communityId: string;
+    gateName: string;
+    frameRef: string;
+  }): Promise<ProviderDispatchResult<{ plateNumber: string; confidence: number }>>;
+}
+
+export const unconfiguredCctvAdapter: CctvCameraAdapter = {
+  name: "cctv-rtsp-placeholder",
+  async fetchGateSnapshot() {
+    return {
+      configured: false,
+      ok: false,
+      reason: "CCTV RTSP/ONVIF stream bridge is not configured on this instance.",
+    };
+  },
+};
+
+export const unconfiguredAnprAdapter: AnprGateAdapter = {
+  name: "anpr-lpr-placeholder",
+  async recognizePlate() {
+    return {
+      configured: false,
+      ok: false,
+      reason: "Automatic Number Plate Recognition (ANPR) hardware camera is not connected.",
+    };
+  },
+};
+
+export interface IntegrationStatusItem {
+  key: string;
+  label: string;
+  configured: boolean;
+  mode: "local" | "unconfigured" | "configured";
+  note: string;
+}
+
+export function getIntegrationStatusRegistry(): IntegrationStatusItem[] {
+  const ollamaUrl = process.env.OLLAMA_BASE_URL?.trim();
+  const smtpHost = process.env.SMTP_HOST?.trim();
+
+  return [
+    {
+      key: "email_smtp",
+      label: "SMTP / Transactional Email",
+      configured: Boolean(smtpHost),
+      mode: smtpHost ? "configured" : "local",
+      note: smtpHost
+        ? "External SMTP env configured."
+        : "Using local Supabase Auth / Mailpit in dev; external SMTP awaits production env.",
+    },
+    {
+      key: "ai_ollama",
+      label: "AI Assistant (Ollama Local / Rule Engine)",
+      configured: true,
+      mode: ollamaUrl ? "configured" : "local",
+      note: ollamaUrl
+        ? `Ollama configured at ${ollamaUrl}`
+        : "Zero-dependency local deterministic triage & drafting active (Ollama ready via OLLAMA_BASE_URL).",
+    },
+    {
+      key: "whatsapp_sms",
+      label: "WhatsApp / SMS Alerts",
+      configured: false,
+      mode: "unconfigured",
+      note: "Provider interface ready; no paid SMS/WhatsApp gateway configured.",
+    },
+    {
+      key: "cctv_anpr",
+      label: "Gate CCTV & ANPR Cameras",
+      configured: false,
+      mode: "unconfigured",
+      note: "Hardware RTSP/ANPR adapter prepared; using manual & QR verification.",
+    },
+    {
+      key: "emergency_dispatch",
+      label: "External Emergency Services (112/Ambulance)",
+      configured: false,
+      mode: "unconfigured",
+      note: "Community security desk & in-app logs active; always call local emergency numbers directly.",
+    },
+    {
+      key: "upi_gateway",
+      label: "UPI & Payment Gateway",
+      configured: false,
+      mode: "unconfigured",
+      note: "Manual verified payment recording active; online settlement deferred.",
+    },
+  ];
+}

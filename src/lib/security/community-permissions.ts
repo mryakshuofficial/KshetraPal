@@ -18,6 +18,10 @@ export interface CommunityRoleCapabilities {
   canManageParkingSlots: boolean;
   canModerateMarketplace: boolean;
   canCreateMarketplaceListing: boolean;
+  canManageSafety: boolean;
+  canManageDocuments: boolean;
+  canManageAutomation: boolean;
+  canManageBranding: boolean;
 }
 
 const FINANCE_MANAGERS: ReadonlyArray<CommunityRole> = [
@@ -88,5 +92,9 @@ export function getCommunityRoleCapabilities(role: CommunityRole): CommunityRole
     canManageParkingSlots: SECURITY_OPERATORS.includes(role),
     canModerateMarketplace: OPERATIONS_MANAGERS.includes(role),
     canCreateMarketplaceListing: role !== "security_guard",
+    canManageSafety: SECURITY_OPERATORS.includes(role),
+    canManageDocuments: OPERATIONS_MANAGERS.includes(role),
+    canManageAutomation: OPERATIONS_MANAGERS.includes(role),
+    canManageBranding: role === "community_owner" || role === "secretary" || role === "super_admin",
   };
 }

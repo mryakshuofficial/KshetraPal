@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  FolderLock,
   Grid2x2,
   HeartHandshake,
   Home,
@@ -22,6 +23,7 @@ import {
   PanelLeftOpen,
   ScrollText,
   Settings2,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Store,
@@ -56,6 +58,8 @@ const ICON_MAP: NavIconRegistry = {
   vehicles: Car,
   amenities: CalendarDays,
   marketplace: Store,
+  safety: ShieldAlert,
+  documents: FolderLock,
   account: UserCircle2,
 };
 

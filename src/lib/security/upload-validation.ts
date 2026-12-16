@@ -72,3 +72,55 @@ export function validateMarketplaceImageAttachment(params: {
     tenantPath: `marketplace/${params.communityId}/${sanitizedBase || "photo"}.${ext}`,
   };
 }
+
+const MAX_DOC_BYTES = 20 * 1024 * 1024;
+export type AllowedDocMime = AllowedImageMime | "application/pdf";
+
+export function detectDocumentMimeFromMagicBytes(bytes: Uint8Array): AllowedDocMime | null {
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46
+  ) {
+    return "application/pdf";
+  }
+  return detectImageMimeFromMagicBytes(bytes);
+}
+
+export function validateCommunityDocumentAttachment(params: {
+  filename: string;
+  sizeBytes: number;
+  headerBytes: Uint8Array;
+  communityId: string;
+}): { ok: true; tenantPath: string; mime: AllowedDocMime } | { ok: false; message: string } {
+  if (params.sizeBytes <= 0 || params.sizeBytes > MAX_DOC_BYTES) {
+    return { ok: false, message: "Document size must be between 1 byte and 20 MB." };
+  }
+  const mime = detectDocumentMimeFromMagicBytes(params.headerBytes);
+  if (!mime) {
+    return {
+      ok: false,
+      message: "Unsupported file signature. Only PDF, JPEG, PNG, and WebP files are allowed.",
+    };
+  }
+  const sanitized = params.filename
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "-")
+    .replace(/\.+/g, ".")
+    .slice(0, 80);
+  const ext =
+    mime === "application/pdf"
+      ? "pdf"
+      : mime === "image/png"
+        ? "png"
+        : mime === "image/webp"
+          ? "webp"
+          : "jpg";
+  return {
+    ok: true,
+    mime,
+    tenantPath: `documents/${params.communityId}/${sanitized || "file"}.${ext}`,
+  };
+}

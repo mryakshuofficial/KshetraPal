@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv } from "@/config/env";
+import { extractTenantSlugFromHost } from "@/lib/security/phase08-10-guards";
 
 const PROTECTED_PREFIXES = [
   "/super-admin",
@@ -73,6 +74,25 @@ export async function updateSupabaseSession(request: NextRequest): Promise<NextR
       verifyUrl.searchParams.set("email", user.email);
     }
     return NextResponse.redirect(verifyUrl);
+  }
+
+  // Subdomain tenant-aware routing preparation (e.g. oakridge.kshetrapal.example -> /c/oakridge/...)
+  const hostSlug = extractTenantSlugFromHost(request.headers.get("host"));
+  if (
+    hostSlug &&
+    !request.nextUrl.pathname.startsWith("/c/") &&
+    !request.nextUrl.pathname.startsWith("/api/") &&
+    !request.nextUrl.pathname.startsWith("/_next/") &&
+    !request.nextUrl.pathname.startsWith("/login") &&
+    !request.nextUrl.pathname.startsWith("/register") &&
+    !request.nextUrl.pathname.startsWith("/auth/")
+  ) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname =
+      request.nextUrl.pathname === "/"
+        ? `/c/${hostSlug}/dashboard`
+        : `/c/${hostSlug}${request.nextUrl.pathname}`;
+    return NextResponse.rewrite(rewriteUrl);
   }
 
   return supabaseResponse;

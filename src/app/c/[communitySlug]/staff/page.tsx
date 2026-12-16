@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/Alert";
 import { StaffConsole } from "@/features/community/staff/StaffConsole";
+import { StaffPassportPanel } from "@/features/community/staff/StaffPassportPanel";
+import { listCommunityStaffPassports } from "@/services/staff-passport.service";
 import { getStaffOverview } from "@/services/staff.service";
 import { resolveAuthorizedCommunityPortal } from "@/services/tenant.service";
 
@@ -15,7 +17,10 @@ export default async function CommunityStaffPage({ params }: CommunityStaffPageP
     redirect("/no-access");
   }
 
-  const overview = await getStaffOverview(communitySlug);
+  const [overview, passportsRes] = await Promise.all([
+    getStaffOverview(communitySlug),
+    listCommunityStaffPassports(communitySlug),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -52,6 +57,14 @@ export default async function CommunityStaffPage({ params }: CommunityStaffPageP
           pendingLeavesCount={overview.data.pendingLeavesCount}
         />
       )}
+
+      {overview.ok && passportsRes.ok ? (
+        <StaffPassportPanel
+          communitySlug={portal.data.context.communitySlug}
+          canManageStaff={passportsRes.data.canManageStaff}
+          passports={passportsRes.data.passports}
+        />
+      ) : null}
     </div>
   );
 }
