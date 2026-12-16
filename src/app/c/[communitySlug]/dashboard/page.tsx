@@ -1,19 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  Briefcase,
-  Building2,
-  CalendarDays,
-  Car,
-  HeartHandshake,
-  IndianRupee,
-  Megaphone,
-  MessageSquare,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { Building2, IndianRupee, Megaphone, Store } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CommunityOnboardingConsole } from "@/features/community/CommunityOnboardingConsole";
@@ -39,126 +26,86 @@ export default async function CommunityDashboardPage({ params }: CommunityDashbo
   const isAdmin = isCommunityAdminRole(context.role);
   const caps = getCommunityRoleCapabilities(context.role);
   const adminData = isAdmin ? await getCommunityOnboardingAdminData(communitySlug) : null;
+  const base = `/c/${context.communitySlug}`;
 
-  const quickModules = [
+  const primaryActions = [
     {
-      href: `/c/${context.communitySlug}/finance`,
-      title: "Finance & Billing",
-      description: "Monthly dues, verified receipts, expenses, and budgets.",
-      icon: IndianRupee,
-      visible: caps.canViewCommunityFinance || caps.canViewOwnBilling,
-    },
-    {
-      href: `/c/${context.communitySlug}/complaints`,
-      title: "Complaints & Services",
-      description: "Issue tickets, staff assignments, and resolution notes.",
-      icon: MessageSquare,
-      visible: caps.canSubmitComplaints || caps.canManageComplaints || context.role === "staff",
-    },
-    {
-      href: `/c/${context.communitySlug}/security`,
-      title: "Visitors & Gate",
-      description: "Guest pre-approvals, QR visitor passes, and deliveries.",
-      icon: Shield,
-      visible: caps.canManageSecurity || caps.canManageOwnVisitors,
-    },
-    {
-      href: `/c/${context.communitySlug}/staff`,
-      title: "Staff Management",
-      description: "Directory, shift attendance, leaves, tasks, and restricted payroll.",
-      icon: Users,
-      visible: caps.canManageStaff || context.role === "staff",
-    },
-    {
-      href: `/c/${context.communitySlug}/communication`,
-      title: "Notices & Polls",
-      description: "Notice board alerts, community polls, and meeting minutes.",
-      icon: Megaphone,
+      href: `${base}/marketplace`,
+      label: "Open Marketplace",
+      description: "Rentals, neighbor borrowing, lost & found, group buying, rides, and services.",
+      icon: Store,
       visible: true,
     },
     {
-      href: `/c/${context.communitySlug}/resident`,
-      title: "Resident & Family Hub",
-      description: "Mobile-first summary, senior simple view, and activity feed.",
-      icon: Sparkles,
-      visible: caps.canAccessResidentPortal,
+      href: `${base}/properties`,
+      label: "Properties",
+      description: "Units, blocks, occupancy records, and rental status.",
+      icon: Building2,
+      visible: true,
     },
     {
-      href: `/c/${context.communitySlug}/family`,
-      title: "Family & Privacy",
-      description: "Household roles, permissions, emergency info, and alert toggles.",
-      icon: HeartHandshake,
-      visible: caps.canAccessResidentPortal,
+      href:
+        caps.canViewCommunityFinance || caps.canViewOwnBilling
+          ? `${base}/finance`
+          : `${base}/communication`,
+      label:
+        caps.canViewCommunityFinance || caps.canViewOwnBilling
+          ? "Finance & Billing"
+          : "Notices & Polls",
+      description:
+        caps.canViewCommunityFinance || caps.canViewOwnBilling
+          ? "Maintenance bills, receipts, and community ledger."
+          : "Published notices, alerts, and community polls.",
+      icon: caps.canViewCommunityFinance || caps.canViewOwnBilling ? IndianRupee : Megaphone,
+      visible: true,
     },
-    {
-      href: `/c/${context.communitySlug}/directory`,
-      title: "Neighbor Network",
-      description: "Consent-based directory of professions, skills, and services.",
-      icon: Briefcase,
-      visible: caps.canAccessResidentPortal,
-    },
-    {
-      href: `/c/${context.communitySlug}/vehicles`,
-      title: "Vehicles & Parking",
-      description: "Vehicle registry, guest parking, transfers, and EV charging queue.",
-      icon: Car,
-      visible: caps.canAccessResidentPortal || caps.canManageParkingSlots,
-    },
-    {
-      href: `/c/${context.communitySlug}/amenities`,
-      title: "Amenities & Events",
-      description: "Facility slot booking, event RSVPs, volunteering, and budgets.",
-      icon: CalendarDays,
-      visible: caps.canAccessResidentPortal || caps.canManageAmenitiesAndEvents,
-    },
-  ].filter((m) => m.visible);
+  ].filter((item) => item.visible);
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          {communityName} Portal
-        </h1>
-        <p className="text-sm text-muted">
-          {branding.welcomeMessage ??
-            `Verified ${ROLE_LABELS[context.role]} workspace for ${communityName}.`}
-        </p>
-      </div>
-
-      <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />
-            <span>Tenant Boundary Verified</span>
-          </div>
-          <p className="text-sm leading-6 text-muted">
-            Community slug <span className="font-mono">{context.communitySlug}</span> and membership
-            role <span className="font-semibold">{ROLE_LABELS[context.role]}</span> were verified
-            server-side.
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <p className="font-mono text-xs font-medium tracking-wide text-muted uppercase">
+            {ROLE_LABELS[context.role]}
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{communityName}</h1>
+          <p className="text-sm text-muted">
+            {branding.welcomeMessage ??
+              "Manage day-to-day operations, resident onboarding, and community life."}
           </p>
         </div>
-        <Link
-          href={`/c/${context.communitySlug}/properties`}
-          className={buttonClasses({ variant: "primary", size: "md" })}
-        >
-          <Building2 className="h-4 w-4" aria-hidden="true" />
-          <span>Manage Properties</span>
-        </Link>
-      </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {quickModules.map((mod) => {
-          const Icon = mod.icon;
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`${base}/marketplace`}
+            className={buttonClasses({ variant: "primary", size: "md" })}
+          >
+            <Store className="h-4 w-4" aria-hidden="true" />
+            <span>Community Marketplace</span>
+          </Link>
+          <Link
+            href={`${base}/communication`}
+            className={buttonClasses({ variant: "secondary", size: "md" })}
+          >
+            <Megaphone className="h-4 w-4" aria-hidden="true" />
+            <span>Notices</span>
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {primaryActions.map((item) => {
+          const Icon = item.icon;
           return (
-            <Link key={mod.href} href={mod.href} className="block">
-              <Card className="h-full space-y-2 p-5 hover:border-brand/40">
-                <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-brand-soft text-brand">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span>{mod.title}</span>
+            <Link key={item.href} href={item.href} className="block">
+              <Card className="flex h-full items-start gap-3.5 p-5 hover:border-brand/45">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <h2 className="text-sm font-semibold text-foreground">{item.label}</h2>
+                  <p className="text-xs leading-5 text-muted">{item.description}</p>
                 </div>
-                <p className="text-xs leading-5 text-muted">{mod.description}</p>
               </Card>
             </Link>
           );

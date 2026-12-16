@@ -45,3 +45,9 @@ Additional rules:
 2. **Consent-Based Professional Directory**: `community_professional_profiles` (gated by `consent_granted` and `directory_visibility`) and `professional_contact_requests` (private requester-to-recipient inquiries).
 3. **Vehicles & Parking**: `parking_slots`, `vehicles`, `parking_slot_transfers`, `parking_violations`, `vehicle_entry_logs`, and `ev_charging_bookings`.
 4. **Amenities & Events**: `community_amenities`, `amenity_bookings` (guarded by `prevent_amenity_double_booking()` advisory-lock trigger), `community_events`, and `event_registrations`.
+
+### Phase 07 Tables (Migration `202612160006`)
+
+1. **Unified Marketplace**: `community_marketplace_listings` (`section`, `category`, `status`, `owner_membership_id`, `property_id`, `contact_consent`, `metadata`) and `marketplace_interactions` (with strict private RLS scoping for claimant proof, borrow date windows, group-buy joins, and carpool seat approvals).
+2. **Rental Agreements**: `rental_agreements` (`property_id`, `owner_membership_id`, `tenant_membership_id`, `monthly_rent`, `security_deposit`, `lease_start`, `lease_end`, `reminder_days_before`) separated cleanly from `properties.occupancy_status`.
+3. **Service Ratings & Moderation**: `marketplace_provider_reviews` (unique per reviewer/listing) and `marketplace_reports` (reporter + operations moderator visibility).

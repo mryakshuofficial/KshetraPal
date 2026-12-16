@@ -28,21 +28,29 @@ const PLATFORM_MODULE_CATALOG = [
   {
     key: "property_rentals",
     name: "Property Rental Management",
-    phase: "Planned (Phase 07+)",
-    description: "Admin-approved rental listings, deposit terms, and owner-private enquiries.",
+    phase: "Active",
+    description:
+      "Rental listings separated from occupancy status, viewing appointments, owner approvals, and lease agreements.",
   },
   {
     key: "lost_and_found",
     name: "Lost & Found",
-    phase: "Planned (Phase 07+)",
-    description: "Photo-backed item reports, claim requests, and moderator verification.",
+    phase: "Active",
+    description: "Photo-backed item reports, private ownership verification claims, and returns.",
   },
   {
     key: "borrow_from_neighbor",
     name: "Borrow From Neighbor",
-    phase: "Planned (Phase 07+)",
+    phase: "Active",
     description:
-      "Community tool sharing, owner approval, return deadlines, and condition tracking.",
+      "Tool sharing with availability checks, owner approval, pickup/return conditions, and disputes.",
+  },
+  {
+    key: "community_marketplace",
+    name: "Marketplace, Services, Group Buy & Carpooling",
+    phase: "Active",
+    description:
+      "Unified buy & sell, local service directory with ratings, group orders, carpooling, and moderation.",
   },
 ] as const;
 

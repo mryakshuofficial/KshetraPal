@@ -46,8 +46,22 @@ export default async function CommunityPortalLayout({ children, params }: Commun
         portalLabel={portal.data.communityName}
         userEmail={session.ok ? session.data.user.email : "Member"}
         userRoleLabel={ROLE_LABELS[portal.data.context.role]}
-        searchPlaceholder="Search properties..."
-        searchActionHref={`/c/${portal.data.context.communitySlug}/properties`}
+        searchPlaceholder="Search marketplace & listings..."
+        searchActionHref={`/c/${portal.data.context.communitySlug}/marketplace`}
+        quickActions={[
+          {
+            label: "Marketplace Hub",
+            href: `/c/${portal.data.context.communitySlug}/marketplace`,
+          },
+          {
+            label: "Post Rental or Item",
+            href: `/c/${portal.data.context.communitySlug}/marketplace?section=rentals`,
+          },
+          {
+            label: "Properties",
+            href: `/c/${portal.data.context.communitySlug}/properties`,
+          },
+        ]}
       >
         {children}
       </DashboardShell>

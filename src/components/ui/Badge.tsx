@@ -13,7 +13,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "border-border bg-surface-subtle text-muted",
   brand: "border-brand/20 bg-brand-soft text-brand",
   accent: "border-accent/25 bg-accent-soft text-accent",
-  success: "border-success/20 bg-emerald-50 text-success",
+  success: "border-success/20 bg-success-soft text-success",
 };
 
 export function Badge({ children, tone = "neutral", className }: BadgeProps) {

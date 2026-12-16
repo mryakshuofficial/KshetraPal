@@ -154,23 +154,6 @@ export function ResidentHubConsole({ communitySlug, data }: ResidentHubConsolePr
               icon={CalendarDays}
             />
           </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {quickActions.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.href} href={item.href} className="block">
-                  <Card className="h-full space-y-1.5 p-4 hover:border-brand/40">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                      <Icon className="h-4 w-4 text-brand" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </div>
-                    <p className="text-xs text-muted">{item.detail}</p>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
         </>
       )}
 

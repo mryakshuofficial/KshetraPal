@@ -42,23 +42,15 @@
 - **Amenities, Events & Open-Source Presentation**: Conflict-locked amenity bookings, cancellation rules, event RSVPs/volunteering/budgets, root `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `.github/` templates.
 - **P0 Auth & Onboarding Audit/Repair (`docs/audits/`)**: Added public `/register` sign-up, `/verify-email` pending & resend flow, PKCE+OTP+expired-link callback handling, `/account` personal dashboard, verified `/create-community` gating, idempotent Super Admin owner provisioning + Mailpit email dispatch, and live local E2E verification.
 
-## Phase 07: Approved Modular Community Extensions (Upcoming)
+## Phase 07: Community Marketplace, Sharing & UX Simplification (Completed)
 
-### A. Property Rental Management
-
-- Property available for rent toggle (`Yes`/`No`), monthly expected rent, security deposit, availability date, furnishing status, and property details.
-- Mandatory community admin approval before publishing.
-- Public rental listing view and rental enquiry submission workflow with strict owner contact privacy protection.
-
-### B. Lost & Found
-
-- Lost item and found item reporting with photos, location, and date metadata.
-- Member claim requests, admin/moderator verification workflow, and full resolution history.
-
-### C. Borrow From Neighbor
-
-- Neighbor item lending catalog for tools and household items (drill machines, ladders, wheelchairs, extra chairs, etc.).
-- Borrow request submission, owner approval, return deadline tracking, return timer/reminders, return confirmation, and pre/post item condition records.
+- **Global UI/UX Audit & Simplification**: Added `.agents/skills/ui-ux-pro-max/`, produced `docs/UX-AUDIT.md`, `docs/DESIGN-SYSTEM.md`, and `docs/UX-SIMPLIFICATION-PLAN.md`, tightened contrast/touch-target (`>= 44px`) CSS tokens, reorganized Community navigation into 5 collapsible groups, and removed duplicate dashboard link grids.
+- **Unified Marketplace (`/c/[communitySlug]/marketplace`)**:
+  - **Property Rental Management**: Monthly rent (`NUMERIC(12,2)`), deposit, furnishing, admin approval queue for resident-submitted listings, viewings/applications, rental agreements with expiry countdowns, strictly separated from `properties.occupancy_status`.
+  - **Lost & Found**: Photo-validated reports, private verification claims (`verification_note` visible only to finder/moderators), and handover completion.
+  - **Borrow From Neighbor**: Tool/gear sharing, date-overlap prevention, owner approval, pickup/return condition tracking, and dispute flagging.
+  - **Buy & Sell & Local Services**: Pre-owned items, Plumber/Electrician/Carpenter/AC/Cleaning/Local Shop listings, moderator provider verification, booking requests, and 1–5 star ratings.
+  - **Group Buying & Carpooling**: Group quantity minimums, deadlines, organizer coordination status (no fake online payments), shared rides with seat reservation limits, and safety reporting/moderation.
 
 ## Phase 08: Edge Deployment, Subdomains & Hardening
 

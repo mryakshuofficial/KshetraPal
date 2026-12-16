@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -61,6 +61,18 @@ export function DashboardTopHeader({
   const [quickOpen, setQuickOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setQuickOpen(false);
+        setProfileOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   function handleSearchSubmit(event: React.FormEvent) {
     event.preventDefault();
     const trimmed = searchQuery.trim();
@@ -76,7 +88,7 @@ export function DashboardTopHeader({
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground lg:hidden"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-foreground lg:hidden"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -114,7 +126,7 @@ export function DashboardTopHeader({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="h-9 w-56 rounded-md border border-border bg-background pr-3 pl-8 text-xs text-foreground placeholder:text-muted focus:w-64"
+              className="h-11 w-56 rounded-md border border-border bg-background pr-3 pl-8 text-xs text-foreground placeholder:text-muted focus:w-64"
             />
           </form>
 
@@ -127,7 +139,7 @@ export function DashboardTopHeader({
                   setNotifOpen(false);
                   setProfileOpen(false);
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-3 text-xs font-medium text-brand-foreground hover:bg-brand-hover"
+                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-md bg-brand px-3.5 text-xs font-medium text-brand-foreground hover:bg-brand-hover"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Quick Actions</span>
@@ -158,7 +170,7 @@ export function DashboardTopHeader({
                 setProfileOpen(false);
               }}
               aria-label="Notifications"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-subtle"
+              className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-subtle"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {notifications.length > 0 ? (
@@ -194,7 +206,7 @@ export function DashboardTopHeader({
             type="button"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-subtle"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-foreground hover:bg-surface-subtle"
           >
             {theme === "dark" ? (
               <Sun className="h-4 w-4" aria-hidden="true" />
@@ -212,7 +224,7 @@ export function DashboardTopHeader({
                 setQuickOpen(false);
               }}
               aria-label="Account profile menu"
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-foreground hover:bg-surface-subtle"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground hover:bg-surface-subtle"
             >
               <UserCircle2 className="h-4 w-4 text-brand" aria-hidden="true" />
               <span className="hidden max-w-28 truncate sm:inline">{userEmail}</span>

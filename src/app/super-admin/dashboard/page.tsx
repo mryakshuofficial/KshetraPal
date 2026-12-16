@@ -1,18 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Activity,
-  ArrowRight,
-  Building2,
-  Clock,
-  Home,
-  PauseCircle,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { Activity, ArrowRight, Building2, Clock, Home, ShieldCheck, Users } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/features/shared/components/EmptyState";
 import { StatCard } from "@/features/shared/components/StatCard";
@@ -53,66 +43,48 @@ export default async function SuperAdminDashboardPage() {
         </Alert>
       ) : (
         <div className="space-y-6">
-          <section
-            aria-label="Platform KPIs"
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
-          >
+          <section aria-label="Platform KPIs" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label="Total Communities"
               value={result.data.stats.totalCommunities}
+              helper={`${result.data.stats.activeCommunities} active · ${result.data.stats.suspendedCommunities} suspended`}
               icon={Building2}
             />
             <StatCard
-              label="Active Communities"
+              label="Active Workspaces"
               value={result.data.stats.activeCommunities}
+              helper="Provisioned tenant portals"
               icon={ShieldCheck}
             />
             <StatCard
               label="Pending Applications"
               value={result.data.stats.pendingApplications}
+              helper="Awaiting Super Admin review"
               tone="accent"
               icon={Clock}
             />
             <StatCard
-              label="Suspended"
-              value={result.data.stats.suspendedCommunities}
-              tone="neutral"
-              icon={PauseCircle}
-            />
-            <StatCard label="Registered Users" value={result.data.stats.totalUsers} icon={Users} />
-            <StatCard
-              label="Total Properties"
-              value={result.data.stats.totalProperties}
-              icon={Home}
+              label="Users & Properties"
+              value={`${result.data.stats.totalUsers} / ${result.data.stats.totalProperties}`}
+              helper="Registered accounts / property units"
+              icon={Users}
             />
           </section>
 
-          <section aria-label="Quick Actions" className="flex flex-wrap gap-2.5">
-            <Link
-              href="/super-admin/applications"
-              className={buttonClasses({ variant: "primary", size: "sm" })}
-            >
-              Review Applications ({result.data.stats.pendingApplications})
-            </Link>
-            <Link
-              href="/create-community"
-              className={buttonClasses({ variant: "accent", size: "sm" })}
-            >
-              Create Community
-            </Link>
-            <Link
-              href="/super-admin/communities"
-              className={buttonClasses({ variant: "secondary", size: "sm" })}
-            >
-              View Communities
-            </Link>
-            <Link
-              href="/super-admin/audit-logs"
-              className={buttonClasses({ variant: "secondary", size: "sm" })}
-            >
-              View Audit Logs
-            </Link>
-          </section>
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <Home className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            <span>
+              Use <span className="font-medium text-foreground">Quick Actions</span> in the top bar
+              or open{" "}
+              <Link
+                href="/super-admin/applications"
+                className="font-medium text-brand hover:underline"
+              >
+                Applications
+              </Link>{" "}
+              to process pending requests.
+            </span>
+          </div>
 
           <section aria-label="Platform Analytics" className="grid gap-4 lg:grid-cols-2">
             <BarChartCard

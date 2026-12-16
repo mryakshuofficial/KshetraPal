@@ -15,8 +15,8 @@ interface SuperAdminShellProps {
 
 const QUICK_ACTIONS = [
   { label: "Review Applications", href: "/super-admin/applications" },
-  { label: "Create Community Form", href: "/create-community" },
   { label: "Browse Communities", href: "/super-admin/communities" },
+  { label: "Users & Memberships", href: "/super-admin/users" },
   { label: "View Audit Logs", href: "/super-admin/audit-logs" },
 ] as const;
 
