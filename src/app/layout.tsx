@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { PagePreloader } from "@/components/shared/PagePreloader";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
 
@@ -39,7 +40,10 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakartaSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-background text-foreground antialiased">{children}</body>
+      <body className="min-h-screen bg-background text-foreground antialiased">
+        <PagePreloader />
+        {children}
+      </body>
     </html>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  BarChart3,
   Briefcase,
   Building2,
   CalendarDays,
@@ -60,6 +61,7 @@ const ICON_MAP: NavIconRegistry = {
   marketplace: Store,
   safety: ShieldAlert,
   documents: FolderLock,
+  reports: BarChart3,
   account: UserCircle2,
 };
 
@@ -110,7 +112,7 @@ export function DashboardSidebar({
 
   const activeGroupName = useMemo(() => {
     const activeItem = items.find((item) => isNavItemActive(pathname, item));
-    return activeItem?.group ?? groupedSections[0]?.name ?? "OVERVIEW";
+    return activeItem?.group ?? groupedSections[0]?.name ?? "HOME";
   }, [items, pathname, groupedSections]);
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
@@ -126,7 +128,8 @@ export function DashboardSidebar({
 
   function toggleGroup(name: string) {
     setExpandedGroups((prev) => {
-      const current = prev[name] ?? (name === "OVERVIEW" || name === activeGroupName);
+      const current =
+        prev[name] ?? (name === "HOME" || name === "OVERVIEW" || name === activeGroupName);
       return { ...prev, [name]: !current };
     });
   }
@@ -137,7 +140,7 @@ export function DashboardSidebar({
         const isGroupExpanded =
           isCollapsed ||
           (expandedGroups[group.name] ??
-            (group.name === "OVERVIEW" || group.name === activeGroupName));
+            (group.name === "HOME" || group.name === "OVERVIEW" || group.name === activeGroupName));
 
         return (
           <div key={group.name} className="space-y-1">

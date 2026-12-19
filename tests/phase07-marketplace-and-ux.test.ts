@@ -19,28 +19,30 @@ import {
 } from "@/schemas/marketplace";
 
 describe("Phase 07 — Simplified Navigation & Marketplace Security Controls", () => {
-  it("groups community navigation cleanly into the 5 approved UX sections", () => {
+  it("groups community navigation cleanly into the 6 beginner-friendly UX sections", () => {
     const ownerCaps = getCommunityRoleCapabilities("community_owner");
     const items = buildCommunityNavItems("oakridge-heights", ownerCaps, "community_owner");
     const groups = new Set(items.map((item) => item.group));
 
     expect(groups).toEqual(
-      new Set(["OVERVIEW", "COMMUNITY", "OPERATIONS", "COMMUNITY LIFE", "PERSONAL"])
+      new Set(["HOME", "PEOPLE", "PROPERTY", "DAILY OPERATIONS", "COMMUNITY", "MORE"])
     );
-    expect(
-      items.some((item) => item.key === "marketplace" && item.group === "COMMUNITY LIFE")
-    ).toBe(true);
-    expect(items.some((item) => item.key === "account" && item.group === "PERSONAL")).toBe(true);
+    expect(items.some((item) => item.key === "marketplace" && item.group === "COMMUNITY")).toBe(
+      true
+    );
+    expect(items.some((item) => item.key === "reports" && item.group === "MORE")).toBe(true);
+    expect(items.some((item) => item.key === "account" && item.group === "MORE")).toBe(true);
   });
 
-  it("hides restricted admin/finance/staff routes from unauthorized roles cleanly", () => {
+  it("hides restricted admin/finance/staff/marketplace routes from security guards cleanly", () => {
     const guardCaps = getCommunityRoleCapabilities("security_guard");
     const guardItems = buildCommunityNavItems("oakridge-heights", guardCaps, "security_guard");
 
     expect(guardItems.some((item) => item.key === "finance")).toBe(false);
     expect(guardItems.some((item) => item.key === "staff")).toBe(false);
     expect(guardItems.some((item) => item.key === "security")).toBe(true);
-    expect(guardItems.some((item) => item.key === "marketplace")).toBe(true);
+    expect(guardItems.some((item) => item.key === "marketplace")).toBe(false);
+    expect(guardItems.some((item) => item.key === "safety")).toBe(true);
   });
 
   it("enforces safe image attachment paths and rejects XSS or traversal payloads", () => {

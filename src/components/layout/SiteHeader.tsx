@@ -18,7 +18,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <BrandMark />
 
-        <nav aria-label="Primary Navigation" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary Navigation" className="hidden items-center gap-1 lg:flex">
           {PUBLIC_NAV_LINKS.map((item) => {
             const active = pathname === item.href;
             return (
@@ -38,7 +38,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link href="/login" className={buttonClasses({ variant: "ghost", size: "sm" })}>
             Sign In
           </Link>
@@ -58,14 +58,14 @@ export function SiteHeader() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-foreground md:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-surface text-foreground lg:hidden"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-border bg-surface px-4 py-4 md:hidden">
+        <div className="border-t border-border bg-surface px-4 py-4 lg:hidden">
           <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
             {PUBLIC_NAV_LINKS.map((item) => {
               const active = pathname === item.href;

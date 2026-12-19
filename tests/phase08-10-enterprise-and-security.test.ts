@@ -162,8 +162,8 @@ describe("Phases 08–10 — Emergency, Security PWA, EV, Docs, AI, Analytics & 
       getCommunityRoleCapabilities("resident"),
       "resident"
     );
-    expect(nav.some((i) => i.key === "safety" && i.group === "COMMUNITY LIFE")).toBe(true);
-    expect(nav.some((i) => i.key === "documents" && i.group === "OPERATIONS")).toBe(true);
-    expect(nav.some((i) => i.key === "settings" && i.group === "PERSONAL")).toBe(true);
+    expect(nav.some((i) => i.key === "safety" && i.group === "COMMUNITY")).toBe(true);
+    expect(nav.some((i) => i.key === "documents" && i.group === "MORE")).toBe(true);
+    expect(nav.some((i) => i.key === "settings" && i.group === "MORE")).toBe(true);
   });
 });

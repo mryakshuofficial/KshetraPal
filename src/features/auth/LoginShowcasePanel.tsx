@@ -57,7 +57,7 @@ export function LoginShowcasePanel() {
               <Wallet className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               Community Dues
             </span>
-            <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">
+            <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
               TREASURY
             </span>
           </div>

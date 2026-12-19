@@ -8,8 +8,8 @@ export function HeroSection() {
   return (
     <section className="border-b border-border bg-surface">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-24">
-        <div className="space-y-7 lg:col-span-7">
-          <div className="inline-flex items-center gap-2">
+        <div className="kp-fade-up space-y-7 lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="brand">Multi-Tenant Community Platform</Badge>
             <Badge tone="accent">Invitation-Verified Access</Badge>
           </div>

@@ -8,7 +8,7 @@ import { AuthCardShell } from "@/features/auth/AuthCardShell";
 import { getServerSessionSnapshot } from "@/services/tenant.service";
 
 export const metadata: Metadata = {
-  title: "No Active Community Access",
+  title: "Access Denied",
 };
 
 export default async function NoAccessPage() {
@@ -19,8 +19,8 @@ export default async function NoAccessPage() {
 
   return (
     <AuthCardShell
-      title="No Active Community Membership"
-      subtitle="Your account does not currently hold an active membership for a community portal."
+      title="Access Denied (403)"
+      subtitle="You do not currently have permission to open this community workspace."
       footer={
         <div className="flex justify-center">
           <LogoutButton variant="ghost" />
@@ -28,24 +28,24 @@ export default async function NoAccessPage() {
       }
     >
       <div className="space-y-4">
-        <Alert tone="info" title="Invitation Required">
+        <Alert tone="warning" title="Missing Community Membership">
           Signed in as <span className="font-mono">{session.data.user.email}</span>. Ask your
-          community administrator for an invitation or registration link, or apply to create a new
-          community.
+          community administrator for an invitation link, or return to your personal account to
+          check your applications.
         </Alert>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row">
           <Link
-            href="/register"
-            className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
+            href="/account"
+            className={buttonClasses({ variant: "secondary", size: "md", className: "flex-1" })}
           >
-            How Resident Onboarding Works
+            Go to My Account
           </Link>
           <Link
             href="/create-community"
-            className={buttonClasses({ variant: "primary", size: "md", className: "w-full" })}
+            className={buttonClasses({ variant: "primary", size: "md", className: "flex-1" })}
           >
-            Apply to Create a Community
+            Create Community
           </Link>
         </div>
       </div>

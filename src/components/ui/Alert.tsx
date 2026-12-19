@@ -13,19 +13,19 @@ interface AlertProps {
 
 const TONE_MAP: Record<AlertTone, { wrapper: string; Icon: typeof Info }> = {
   info: {
-    wrapper: "border-brand/20 bg-brand-soft text-foreground",
+    wrapper: "border-brand/25 bg-brand-soft text-foreground",
     Icon: Info,
   },
   success: {
-    wrapper: "border-success/25 bg-emerald-50 text-foreground",
+    wrapper: "border-success/25 bg-success-soft text-foreground",
     Icon: CheckCircle2,
   },
   warning: {
-    wrapper: "border-accent/30 bg-accent-soft text-foreground",
+    wrapper: "border-warning/30 bg-warning-soft text-foreground",
     Icon: TriangleAlert,
   },
   error: {
-    wrapper: "border-danger/30 bg-red-50 text-foreground",
+    wrapper: "border-danger/30 bg-danger-soft text-foreground",
     Icon: AlertCircle,
   },
 };

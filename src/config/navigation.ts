@@ -29,6 +29,7 @@ export interface DashboardNavItem {
     | "marketplace"
     | "safety"
     | "documents"
+    | "reports"
     | "account";
   badgeCount?: number;
 }
@@ -106,82 +107,58 @@ export function buildCommunityNavItems(
 ): DashboardNavItem[] {
   const base = `/c/${communitySlug}`;
   const isResidentOnly = role === "resident" || role === "tenant" || role === "family_member";
+  const isGuard = role === "security_guard";
+  const isStaff = role === "staff" || role === "service_provider";
+  const isAdmin =
+    !role ||
+    role === "super_admin" ||
+    role === "community_owner" ||
+    role === "secretary" ||
+    role === "chairman" ||
+    role === "treasurer" ||
+    role === "committee_member";
+
+  const homeHref = isResidentOnly
+    ? `${base}/resident`
+    : isGuard
+      ? `${base}/security`
+      : isStaff
+        ? `${base}/staff`
+        : `${base}/dashboard`;
 
   const items: DashboardNavItem[] = [
     {
       key: "overview",
       label: "Dashboard",
-      href: isResidentOnly ? `${base}/resident` : `${base}/dashboard`,
-      group: "OVERVIEW",
+      href: homeHref,
+      group: "HOME",
       iconName: "overview",
     },
   ];
 
-  // COMMUNITY
-  if (!capabilities || capabilities.canAccessResidentPortal) {
+  // PEOPLE
+  if (isAdmin) {
     items.push({
-      key: "resident",
-      label: "Residents",
-      href: `${base}/resident`,
-      group: "COMMUNITY",
-      iconName: "resident",
+      key: "residents",
+      label: "Residents & Directory",
+      href: `${base}/directory`,
+      group: "PEOPLE",
+      iconName: "users",
     });
-  }
-
-  items.push({
-    key: "properties",
-    label: "Properties",
-    href: `${base}/properties`,
-    group: "COMMUNITY",
-    iconName: "properties",
-  });
-
-  if (!capabilities || capabilities.canAccessResidentPortal || capabilities.canManageParkingSlots) {
+  } else if (isResidentOnly) {
     items.push({
-      key: "vehicles",
-      label: "Vehicles & Parking",
-      href: `${base}/vehicles`,
-      group: "COMMUNITY",
-      iconName: "vehicles",
+      key: "family",
+      label: "My Family",
+      href: `${base}/family`,
+      group: "PEOPLE",
+      iconName: "family",
     });
-  }
-
-  if (!capabilities || capabilities.canAccessResidentPortal) {
     items.push({
       key: "directory",
-      label: "Professional Directory",
+      label: "Neighbors & Services",
       href: `${base}/directory`,
-      group: "COMMUNITY",
+      group: "PEOPLE",
       iconName: "directory",
-    });
-  }
-
-  // OPERATIONS
-  if (!capabilities || capabilities.canViewCommunityFinance || capabilities.canViewOwnBilling) {
-    items.push({
-      key: "finance",
-      label: "Finance",
-      href: `${base}/finance`,
-      group: "OPERATIONS",
-      iconName: "finance",
-    });
-  }
-
-  items.push({
-    key: "complaints",
-    label: "Complaints",
-    href: `${base}/complaints`,
-    group: "OPERATIONS",
-    iconName: "complaints",
-  });
-
-  if (!capabilities || capabilities.canManageSecurity || capabilities.canManageOwnVisitors) {
-    items.push({
-      key: "security",
-      label: "Security",
-      href: `${base}/security`,
-      group: "OPERATIONS",
-      iconName: "security",
     });
   }
 
@@ -193,27 +170,71 @@ export function buildCommunityNavItems(
   ) {
     items.push({
       key: "staff",
-      label: "Staff",
+      label: isStaff ? "My Tasks & Attendance" : "Staff",
       href: `${base}/staff`,
-      group: "OPERATIONS",
+      group: "PEOPLE",
       iconName: "staff",
     });
   }
 
-  items.push({
-    key: "documents",
-    label: "Documents & Assets",
-    href: `${base}/documents`,
-    group: "OPERATIONS",
-    iconName: "documents",
-  });
+  // PROPERTY
+  if (isAdmin) {
+    items.push({
+      key: "properties",
+      label: "Buildings & Flats",
+      href: `${base}/properties`,
+      group: "PROPERTY",
+      iconName: "properties",
+    });
+  }
 
-  // COMMUNITY LIFE
+  if (!capabilities || capabilities.canAccessResidentPortal || capabilities.canManageParkingSlots) {
+    items.push({
+      key: "vehicles",
+      label: isResidentOnly ? "My Vehicles & Parking" : "Vehicles & Parking",
+      href: `${base}/vehicles`,
+      group: "PROPERTY",
+      iconName: "vehicles",
+    });
+  }
+
+  // DAILY OPERATIONS
+  if (!capabilities || capabilities.canViewCommunityFinance || capabilities.canViewOwnBilling) {
+    items.push({
+      key: "finance",
+      label: isResidentOnly ? "My Bills" : "Maintenance & Bills",
+      href: `${base}/finance`,
+      group: "DAILY OPERATIONS",
+      iconName: "finance",
+    });
+  }
+
+  if (!capabilities || capabilities.canManageComplaints || capabilities.canSubmitComplaints) {
+    items.push({
+      key: "complaints",
+      label: isResidentOnly ? "My Complaints" : "Complaints",
+      href: `${base}/complaints`,
+      group: "DAILY OPERATIONS",
+      iconName: "complaints",
+    });
+  }
+
+  if (!capabilities || capabilities.canManageSecurity || capabilities.canManageOwnVisitors) {
+    items.push({
+      key: "security",
+      label: isGuard ? "Gate Activity" : isResidentOnly ? "My Visitors" : "Visitors & Security",
+      href: `${base}/security`,
+      group: "DAILY OPERATIONS",
+      iconName: "security",
+    });
+  }
+
+  // COMMUNITY
   items.push({
     key: "communication",
-    label: "Notices",
+    label: "Notices & Polls",
     href: `${base}/communication`,
-    group: "COMMUNITY LIFE",
+    group: "COMMUNITY",
     iconName: "communication",
   });
 
@@ -224,45 +245,49 @@ export function buildCommunityNavItems(
   ) {
     items.push({
       key: "amenities",
-      label: "Amenities & Events",
+      label: "Events & Amenities",
       href: `${base}/amenities`,
-      group: "COMMUNITY LIFE",
+      group: "COMMUNITY",
       iconName: "amenities",
     });
   }
 
-  items.push({
-    key: "marketplace",
-    label: "Marketplace",
-    href: `${base}/marketplace`,
-    group: "COMMUNITY LIFE",
-    iconName: "marketplace",
-  });
+  if (!isGuard) {
+    items.push({
+      key: "marketplace",
+      label: "Marketplace",
+      href: `${base}/marketplace`,
+      group: "COMMUNITY",
+      iconName: "marketplace",
+    });
+  }
 
   items.push({
     key: "safety",
-    label: "Safety & SOS",
+    label: "Emergency & SOS",
     href: `${base}/safety`,
-    group: "COMMUNITY LIFE",
+    group: "COMMUNITY",
     iconName: "safety",
   });
 
-  // PERSONAL
-  items.push({
-    key: "account",
-    label: "My Account",
-    href: "/account",
-    group: "PERSONAL",
-    iconName: "account",
-  });
-
-  if (!capabilities || capabilities.canAccessResidentPortal) {
+  // MORE
+  if (!isStaff) {
     items.push({
-      key: "family",
-      label: "Family",
-      href: `${base}/family`,
-      group: "PERSONAL",
-      iconName: "family",
+      key: "documents",
+      label: "Documents",
+      href: `${base}/documents`,
+      group: "MORE",
+      iconName: "documents",
+    });
+  }
+
+  if (isAdmin) {
+    items.push({
+      key: "reports",
+      label: "Reports",
+      href: `${base}/reports`,
+      group: "MORE",
+      iconName: "reports",
     });
   }
 
@@ -270,9 +295,52 @@ export function buildCommunityNavItems(
     key: "settings",
     label: "Settings",
     href: `${base}/settings`,
-    group: "PERSONAL",
+    group: "MORE",
     iconName: "settings",
   });
 
+  items.push({
+    key: "account",
+    label: "My Account",
+    href: "/account",
+    group: "MORE",
+    iconName: "account",
+  });
+
   return items;
+}
+
+export function buildCommunityQuickActions(
+  communitySlug: string,
+  role?: string
+): Array<{ label: string; href: string }> {
+  const base = `/c/${communitySlug}`;
+  if (role === "security_guard") {
+    return [
+      { label: "Check In Visitor", href: `${base}/security` },
+      { label: "Emergency & SOS", href: `${base}/safety` },
+      { label: "Notices", href: `${base}/communication` },
+    ];
+  }
+  if (role === "staff" || role === "service_provider") {
+    return [
+      { label: "My Tasks", href: `${base}/staff` },
+      { label: "Assigned Complaints", href: `${base}/complaints` },
+      { label: "Notices", href: `${base}/communication` },
+    ];
+  }
+  if (role === "resident" || role === "tenant" || role === "family_member") {
+    return [
+      { label: "Invite Visitor", href: `${base}/security` },
+      { label: "Raise Complaint", href: `${base}/complaints` },
+      { label: "View My Bills", href: `${base}/finance` },
+      { label: "Emergency & SOS", href: `${base}/safety` },
+    ];
+  }
+  return [
+    { label: "Add Building or Flat", href: `${base}/properties` },
+    { label: "Create Notice", href: `${base}/communication` },
+    { label: "Record Payment", href: `${base}/finance` },
+    { label: "Download Reports", href: `${base}/reports` },
+  ];
 }

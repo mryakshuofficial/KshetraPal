@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 
-export type ButtonVariant = "primary" | "accent" | "secondary" | "outline" | "ghost";
+export type ButtonVariant = "primary" | "accent" | "secondary" | "outline" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -16,6 +16,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary: "border border-border bg-surface text-foreground hover:bg-surface-subtle",
   outline: "border border-brand/30 bg-transparent text-brand hover:bg-brand-soft",
   ghost: "text-muted hover:bg-surface-subtle hover:text-foreground",
+  danger: "bg-danger text-white hover:opacity-90",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -34,7 +35,7 @@ export function buttonClasses({
   className?: string;
 }) {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-55",
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     className
